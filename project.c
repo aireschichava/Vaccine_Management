@@ -320,9 +320,6 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
     newLot->doses_available = doses;
     newLot->doses_used = 0;
     
-    
-    printf("%s\n", lot_id);
-
 
     add_vaccine_lot(newLot, vaccine_list,language);
 
@@ -407,6 +404,8 @@ void add_vaccine_lot(VaccineLot *lot, VaccineList *list,int language) {
         list->middle = list->middle->next;  // Move middle forward when size becomes odd
     }
     list->totalbatches++;
+    printf("%s\n", lot->lot_id);
+
 
 }
 
@@ -971,7 +970,7 @@ int main(int argc , char *argv[]) {
 
         if (input[0] == 'c') {
             parse_command_c(input, &vaccine_list, current_date,language);
-            break;
+           
         } else if (input[0] == 'l') {
             parse_command_l(input, &vaccine_list,language);
         } else if (input[0] == 'a') {
@@ -987,6 +986,9 @@ int main(int argc , char *argv[]) {
         } else if (input[0] == 'q') {
             break;
         }
+        else
+        continue;
+        
     }
 
 
