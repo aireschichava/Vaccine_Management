@@ -21,7 +21,7 @@ typedef struct {
 } VaccineLot;
 
 typedef struct {
-    char user[201];       
+    char* user;       
     char lot_id[21];      
     int day, month, year; 
 } Inoculation;
@@ -56,14 +56,14 @@ typedef struct {
 
 int isLeapYear(int year);
 int is_valid_date(int day, int month, int year, Date current_date);
-void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date, int language);
+void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date, int language, int len);
 void add_vaccine_lot(VaccineLot *lot, VaccineList *list, int language);
 int is_valid_quantity(int quantity);
 void initialize_vaccine_list(VaccineList *list);
 int compare_lots(VaccineLot *lot1, VaccineLot *lot2);
 VaccineNode* find_vaccine_lot(VaccineList *list, const char *name);
 void parse_command_l(char* input, VaccineList *vaccine_list, int language);
-void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language,int len); 
+void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language); 
 int was_already_vaccinated(InoculationList *list, VaccineList *vaccine_list, char *user, char *vaccine_name, Date current_date);
 InoculationNode* find_inoculation(InoculationList *list, const char *lot_id);
 void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char* lot_id, int language);
@@ -264,9 +264,9 @@ int is_valid_name(const char *name) {
  * @param input The input command containing the lot details.
  * @param vaccine_list Pointer to the VaccineList structure.
  */
-void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,int language)
+void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,int language,int len)
  {  
-    char lot_id[200], vaccine_name[200];
+    char lot_id[len], vaccine_name[len];
     int day, month, year, doses;
     
 
@@ -634,32 +634,38 @@ int was_already_vaccinated(InoculationList *list, VaccineList *vaccine_list, cha
  * @param inoculation_list Pointer to the InoculationList structure.
  * @param current_date The current date.
  */
-void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language,int len) {
-    char user[len];
+void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language) {
+    char user[BUFSIZ];
     char vaccine_name[51];
     Inoculation ino;
+   
 
     if (sscanf(input, "a \"%[^\"]\" %50s", user, vaccine_name) != 2) {
         sscanf(input, "a %s %s", user, vaccine_name);
     }
-    printf("I failed at 645\n");
    
+
     VaccineNode *current = vaccine_list->first;
     VaccineNode *best_lot = NULL;
-
+    //printf("\n\n652current_date.day, current_date.month %d %d %d/n",current_date.day, current_date.month, current_date.year);
     while (current != NULL) {
         if (strcmp(current->data.name, vaccine_name) == 0 &&
-            current->data.doses_available > 0 && current->data.year >= current_date.year &&
-            current->data.month >= current_date.month && current->data.day >= current_date.day) {
+            current->data.doses_available > 0 &&
+            compare_dates(current->data.day, current->data.month, current->data.year,
+                          current_date.day, current_date.month, current_date.year) >= 0) {
+                            
+                   // printf("current->data.day, current->data.month %d %d %d\n",current->data.day, current->data.month, current->data.year);
+
+                    //printf("current->data.name, vacine name  %s ? %s\n\n",current->data.name, vaccine_name);
             if (best_lot == NULL ||
-                current->data.year < best_lot->data.year ||
-                (current->data.year == best_lot->data.year && current->data.month < best_lot->data.month) ||
-                (current->data.year == best_lot->data.year && current->data.month == best_lot->data.month && current->data.day < best_lot->data.day)) {
+                compare_dates(current->data.day, current->data.month, current->data.year,
+                              best_lot->data.day, best_lot->data.month, best_lot->data.year) < 0) {
                 best_lot = current;
             }
         }
         current = current->next;
     }
+
 
     if (best_lot == NULL) {
         if (language == 1)
@@ -679,6 +685,14 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
     
     best_lot->data.doses_available--;
     best_lot->data.doses_used++;
+    ino.user = (char*)malloc(strlen(user) + 1); // Allocate memory
+    if (ino.user == NULL) {
+        if (language == 1)
+        printf("sem memória\n");
+    else
+        printf("No memory.\n");
+    return;
+}
     strcpy(ino.user, user);
     strcpy(ino.lot_id, best_lot->data.lot_id);
     ino.day = current_date.day;
@@ -779,7 +793,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
  * @param current_date The current date.
  */
  void parse_command_d(char *input, InoculationList *inoculation_list, Date current_date, int language) {
-    char user[201], lot_id[21] = "";
+    char user[BUFSIZ], lot_id[21] = "";
     int day, month, year,parsed = 0,count =0,user_found = 0,record_found = 0;  // Contador de inoculações apagadas
     InoculationNode *current = inoculation_list->first, *prev = NULL, *temp;
 
@@ -885,6 +899,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                             prev->next = current->next;
                         }
                         current = current->next;
+                        free(temp->data.user);
                         free(temp);
                         count++;
                         continue;
@@ -1056,12 +1071,12 @@ int main(int argc , char *argv[]) {
         }
 
         if (input[0] == 'c') {
-            parse_command_c(input, &vaccine_list, current_date,language);
+            parse_command_c(input, &vaccine_list, current_date,language,len);
            
         } else if (input[0] == 'l') {
             parse_command_l(input, &vaccine_list,language);
         } else if (input[0] == 'a') {
-            parse_command_a(input, &vaccine_list, &inoculation_list, current_date,language,len);
+            parse_command_a(input, &vaccine_list, &inoculation_list, current_date,language);
         } else if (input[0] == 'r') {
             parse_command_r(&vaccine_list, &inoculation_list, input+2,language);
         } else if (input[0] == 'd') {
