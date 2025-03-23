@@ -9,6 +9,7 @@ typedef struct {
     int year;
     int month;
     int day;
+    int is_d;
 } Date;
 
 
@@ -85,6 +86,7 @@ void initialize_date(Date *date) {
     date->year = 2025;
     date->month = 1;
     date->day = 1;
+    date->is_d = 0;
 }
 
 /**
@@ -160,12 +162,18 @@ void trimTrailingSpaces(char *str) {
  */
 int is_valid_date(int day, int month, int year,Date current_date) {
     int days_in_month[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    int comp;
     // Check year and month
-
+    comp=compare_dates(day, month, year,current_date.day ,current_date.month , current_date.year);
     if (month < 1 || month > 12) {
         return 0;
     }
-    if (compare_dates(day, month, year,current_date.day ,current_date.month , current_date.year) <0) return 0;
+
+    if(current_date.is_d == 1) {
+        if (comp>0) return 0;
+    }
+    else
+        if (comp<0) return 0;
 
     if (month == 2 && isLeapYear(year)) days_in_month[1] = 29;
     
@@ -797,6 +805,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
     int day, month, year,parsed = 0,count =0,user_found = 0,record_found = 0;  // Contador de inoculações apagadas
     InoculationNode *current = inoculation_list->first, *prev = NULL, *temp;
 
+    current_date.is_d = 1;
     
     parsed = sscanf(input, "d \"%[^\"]\" %d-%d-%d %20s", user, &day, &month, &year, lot_id);
     if (parsed==0) { 
@@ -834,8 +843,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
         return;
     }
     else if (parsed == 4) {
-        if (!is_valid_date(day, month, year,current_date) || compare_dates(year, month, day, current_date.year, current_date.month, current_date.day) < 0) {
-            
+        if (!is_valid_date(day, month, year,current_date)) {
             if (language == 1)
                 printf("data inválida\n");
             else
@@ -872,12 +880,12 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
             printf("data inválida\n");
         }
         if (count > 0) {
-            printf("%d", count);
+            printf("%d\n", count);
         }
         return;
     }
     else if (parsed == 5) {
-        if (!is_valid_date(day, month, year,current_date) || compare_dates(year, month, day, current_date.year, current_date.month, current_date.day) > 0) {
+        if (!is_valid_date(day, month, year,current_date)) {
             
             if (language == 1)
                 printf("data inválida\n");
@@ -920,7 +928,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
             if (language == 1)
                 printf("lote inválido\n");
             else
-                printf("invalid date\n");
+                printf("invalid date926\n");
             
         } else if (count == 0) {
             if (language == 1)
