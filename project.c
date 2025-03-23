@@ -63,7 +63,7 @@ void initialize_vaccine_list(VaccineList *list);
 int compare_lots(VaccineLot *lot1, VaccineLot *lot2);
 VaccineNode* find_vaccine_lot(VaccineList *list, const char *name);
 void parse_command_l(char* input, VaccineList *vaccine_list, int language);
-void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language); 
+void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language,int len); 
 int was_already_vaccinated(InoculationList *list, VaccineList *vaccine_list, char *user, char *vaccine_name, Date current_date);
 InoculationNode* find_inoculation(InoculationList *list, const char *lot_id);
 void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char* lot_id, int language);
