@@ -845,7 +845,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                 printf("%s: no such user\n", user);
 
         } else if (!record_found) {
-            printf("data inválida\n");
+            printf("%d\n", count);
         }
         if (count > 0) {
             printf("%d\n", count);
