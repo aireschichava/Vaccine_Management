@@ -373,38 +373,6 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
     return strcmp(lot1->lot_id, lot2->lot_id);
 }
 
-/**
- * @brief Add a vaccine lot to the list by order of entrance.
- *
- * This function adds a vaccine lot to the list by order of entrance.
- *
- * @param list Pointer to the VaccineList structure.
- * @param vaccine Pointer to the VaccineLot structure to be added.
- */
-//  void by_order_entrance(VaccineList *list,VaccineLot lot)
-//  {  VaccineNode *copy;
- 
-//      copy = (VaccineNode *)malloc(sizeof(VaccineNode));
-//      if (copy == NULL) {
-//          printf("Memory allocation failed\n");
-//          return;
-//      }
-//      copy->data = lot;
-//      copy->next = NULL;
- 
-//      if(list->first_entry_order==NULL)
-//      {
-//          list->first_entry_order=copy;
-//          list->last_entry_order=copy;
-//      }
-//      else
-//      {
-//         list->last_entry_order->next=copy;
-//         list->last_entry_order=copy;
-//      }
- 
-//  }
-
 
 /**
  * @brief Add a vaccine lot to the vaccine list.
@@ -649,13 +617,10 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
     char user[INPUT_BUFFER_SIZE];
     char vaccine_name[51];
     Inoculation ino;
-   
 
     if (sscanf(input, "a \"%[^\"]\" %50s", user, vaccine_name) != 2) {
         sscanf(input, "a %s %s", user, vaccine_name);
     }
-   
-
     VaccineNode *current = vaccine_list->first;
     VaccineNode *best_lot = NULL;
     //printf("\n\n652current_date.day, current_date.month %d %d %d/n",current_date.day, current_date.month, current_date.year);
@@ -931,7 +896,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
             if (language == 1)
                 printf("lote inválido\n");
             else
-                printf("invalid date926\n");
+                printf("invalid date\n");
             
         } else if (count == 0) {
             if (language == 1)
