@@ -108,6 +108,13 @@ void initialize_vaccine_list(VaccineList *list) {
     list->first_entry_order = NULL;
     list->last_entry_order = NULL;
 }
+void initialize_inoculation(Inoculation* inoculation) {
+    inoculation->user = NULL;
+    strcpy(inoculation->lot_id, "");
+    inoculation->day = 0;
+    inoculation->month = 0;
+    inoculation->year = 0;
+}
 
 
 /**
@@ -617,22 +624,18 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
     char user[INPUT_BUFFER_SIZE];
     char vaccine_name[51];
     Inoculation ino;
+    initialize_inoculation(&ino);
 
     if (sscanf(input, "a \"%[^\"]\" %50s", user, vaccine_name) != 2) {
         sscanf(input, "a %s %s", user, vaccine_name);
     }
     VaccineNode *current = vaccine_list->first;
     VaccineNode *best_lot = NULL;
-    //printf("\n\n652current_date.day, current_date.month %d %d %d/n",current_date.day, current_date.month, current_date.year);
     while (current != NULL) {
         if (strcmp(current->data.name, vaccine_name) == 0 &&
             current->data.doses_available > 0 &&
             compare_dates(current->data.day, current->data.month, current->data.year,
                           current_date.day, current_date.month, current_date.year) >= 0) {
-                            
-                   // printf("current->data.day, current->data.month %d %d %d\n",current->data.day, current->data.month, current->data.year);
-
-                    //printf("current->data.name, vacine name  %s ? %s\n\n",current->data.name, vaccine_name);
             if (best_lot == NULL ||
                 compare_dates(current->data.day, current->data.month, current->data.year,
                               best_lot->data.day, best_lot->data.month, best_lot->data.year) < 0) {
@@ -1012,6 +1015,9 @@ void free_memory(VaccineList *vaccine_list, InoculationList *inoculation_list) {
     while (inoculation_list->first != NULL) {
         InoculationNode *temp = inoculation_list->first;
         inoculation_list->first = inoculation_list->first->next;
+        if (temp->data.user != NULL) {
+            free(temp->data.user);
+        }
         free(temp);
     }
 }
@@ -1033,6 +1039,7 @@ int main(int argc , char *argv[]) {
     inoculation_list.first = NULL;
     Date current_date;
     initialize_date(&current_date);
+
   
     char input[INPUT_BUFFER_SIZE];
     while (fgets(input, INPUT_BUFFER_SIZE, stdin) != NULL) {
@@ -1043,7 +1050,6 @@ int main(int argc , char *argv[]) {
 
         if (input[0] == 'c') {
             parse_command_c(input, &vaccine_list, current_date,language,len);
-           
         } else if (input[0] == 'l') {
             parse_command_l(input, &vaccine_list,language);
         } else if (input[0] == 'a') {
@@ -1057,6 +1063,7 @@ int main(int argc , char *argv[]) {
         } else if (input[0] == 't') {
             parse_command_t(input, &current_date,language);
         } else if (input[0] == 'q') {
+            free_memory(&vaccine_list, &inoculation_list);
             break;
         }
         else
