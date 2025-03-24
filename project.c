@@ -360,11 +360,11 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
 int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
 
     if (lot1==NULL ) {
-        printf("340one is  null\n");
+       
         return 0;
     }
     if (lot2==NULL) {
-        printf("344two is null\n");
+   
         return 0;
     }
     
@@ -444,7 +444,10 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
     // Create a new node
     VaccineNode *new_node = malloc(sizeof(VaccineNode));
     if (new_node == NULL) {
-        printf("Memory allocation failed\n");
+        if (language == 1)
+            printf("sem memória\n");
+        else
+            printf("no memory\n");
         return;
     }
 
@@ -542,7 +545,6 @@ InoculationNode* find_inoculation(InoculationList *list, const char *lot_id) {
     }
     return NULL;
 }
-
 
 /**
  * @brief List all vaccines or a specific vaccine.
@@ -962,9 +964,6 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
  * @param list Pointer to the InoculationList structure.
  */
 
-
-
- //............................a ordem nao esta ok
  void parse_command_u(char* input, InoculationList* list, int language) {
     InoculationNode* current = list->first;
     int count = 0;
@@ -1000,7 +999,6 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
     }
 }
  
-
 /**
  * @brief Parse and execute the command to update the current date.
  *
@@ -1055,7 +1053,6 @@ void free_memory(VaccineList *vaccine_list, InoculationList *inoculation_list) {
 
 
 int main(int argc , char *argv[]) {
-    // Initialize structures
 
     int language = 0;
     if (argc > 1) {
@@ -1101,8 +1098,6 @@ int main(int argc , char *argv[]) {
         continue;
         
     }
-
-
 
     return 0;
 }
