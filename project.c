@@ -352,6 +352,7 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
 
     add_vaccine_lot(newLot, vaccine_list,language);
 
+
 }
 
 
@@ -409,7 +410,8 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
     while (current != NULL) {
         if (strcmp(current->data.lot_id, lot->lot_id) == 0) {
             printf(language == 1 ? "número de lote duplicado\n" : "duplicate batch number\n");
-            return;  // Do NOT free `lot`
+            free(lot);
+            return; 
         }
         current = current->next;
     }
@@ -650,7 +652,8 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
         if (language == 1)
             printf("esgotado\n");
         else
-        printf("no stock\n");
+            printf("no stock\n");
+
         return;
     }
 
@@ -683,8 +686,11 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
         if (language == 1)
             printf("sem memória\n");
         else
-        printf("No memory.\n");
-        exit(EXIT_FAILURE);
+         printf("No memory.\n");
+
+    free(ino.user);
+    return;
+    
     }
     new_inoculation->data = ino;
   // **Insert at the end instead of the beginning**
@@ -794,6 +800,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                     prev->next = current->next;
                 }
                 current = current->next;
+                free(temp->data.user);
                 free(temp);
                 count++;  
                 continue;  
@@ -833,6 +840,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                         prev->next = current->next;
                     }
                     current = current->next;
+                    free(temp->data.user);
                     free(temp);
                     count++;
                     continue;
