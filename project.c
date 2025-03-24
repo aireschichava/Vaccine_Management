@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#define INPUT_BUFFER_SIZE 102400 
 
 typedef struct {
     int year;
@@ -643,7 +644,7 @@ int was_already_vaccinated(InoculationList *list, VaccineList *vaccine_list, cha
  * @param current_date The current date.
  */
 void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language) {
-    char user[BUFSIZ];
+    char user[INPUT_BUFFER_SIZE];
     char vaccine_name[51];
     Inoculation ino;
    
@@ -801,7 +802,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
  * @param current_date The current date.
  */
  void parse_command_d(char *input, InoculationList *inoculation_list, Date current_date, int language) {
-    char user[BUFSIZ], lot_id[21] = "";
+    char user[INPUT_BUFFER_SIZE], lot_id[21] = "";
     int day, month, year,parsed = 0,count =0,user_found = 0,record_found = 0;  // Contador de inoculações apagadas
     InoculationNode *current = inoculation_list->first, *prev = NULL, *temp;
 
@@ -967,7 +968,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
  void parse_command_u(char* input, InoculationList* list, int language) {
     InoculationNode* current = list->first;
     int count = 0;
-    char name[BUFSIZ] = "";
+    char name[INPUT_BUFFER_SIZE] = "";
 
     if (sscanf(input, "u \"%[^\"]\"", name) != 1) {
         sscanf(input, "u %s", name);
@@ -1071,8 +1072,8 @@ int main(int argc , char *argv[]) {
     Date current_date;
     initialize_date(&current_date);
   
-    char input[BUFSIZ];
-    while (fgets(input, BUFSIZ, stdin) != NULL) {
+    char input[INPUT_BUFFER_SIZE];
+    while (fgets(input, INPUT_BUFFER_SIZE, stdin) != NULL) {
         size_t len = strlen(input);
         if (len > 0 && input[len - 1] == '\n') {
             input[len - 1] = '\0';
