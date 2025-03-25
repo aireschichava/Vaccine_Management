@@ -4,13 +4,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-#define INPUT_BUFFER_SIZE 102400 
 
 typedef struct {
     int year;
     int month;
     int day;
-    int is_d;
 } Date;
 
 
@@ -23,7 +21,7 @@ typedef struct {
 } VaccineLot;
 
 typedef struct {
-    char* user;       
+    char user[201];       
     char lot_id[21];      
     int day, month, year; 
 } Inoculation;
@@ -31,10 +29,7 @@ typedef struct {
 // Linked list nodes for dynamic storage
 typedef struct VaccineNode {
     VaccineLot data;
-    VaccineLot *lot;
-
     struct VaccineNode *next;
-
 } VaccineNode;
 
 typedef struct InoculationNode {
@@ -44,15 +39,13 @@ typedef struct InoculationNode {
 
 typedef struct {
     InoculationNode *first;
-    InoculationNode *last;
 } InoculationList;
 
 
 typedef struct {
     VaccineNode *first;
     VaccineNode *last;
-    VaccineNode *first_entry_order;
-    VaccineNode *last_entry_order;
+    VaccineNode *middle;
     int size;
     int totalbatches; // No inline initialization
 } VaccineList;
@@ -61,36 +54,36 @@ typedef struct {
 
 int isLeapYear(int year);
 int is_valid_date(int day, int month, int year, Date current_date);
-void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date, int language, int len);
+void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date, int language);
 void add_vaccine_lot(VaccineLot *lot, VaccineList *list, int language);
 int is_valid_quantity(int quantity);
 void initialize_vaccine_list(VaccineList *list);
 int compare_lots(VaccineLot *lot1, VaccineLot *lot2);
-VaccineNode* find_vaccine_lot(VaccineList *list, const char *name);
+VaccineNode *find_vaccine_lot(VaccineList* list, const char *name);
 void parse_command_l(char* input, VaccineList *vaccine_list, int language);
 void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language); 
 int was_already_vaccinated(InoculationList *list, VaccineList *vaccine_list, char *user, char *vaccine_name, Date current_date);
-InoculationNode* find_inoculation(InoculationList *list, const char *lot_id);
+InoculationNode *find_inoculation(InoculationList* list, const char *lot_id);
 void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char* lot_id, int language);
-VaccineNode* find_vaccine_lot_byId(VaccineList *list, const char *lot_id);
+VaccineNode *find_vaccine_lot_byId(VaccineList* list, const char *lot_id);
 void parse_command_d(char *input, InoculationList *inoculation_list, Date current_date, int language);
 void trimTrailingSpaces(char *str);
-void free_memory(VaccineList *vaccine_list, InoculationList *inoculation_list);
+void free_memory(VaccineList *vaccine_list, InoculationList* inoculation_list);
 void initialize_date(Date *date);
 int compare_dates(int d1, int m1, int y1, int d2, int m2, int y2);
 int is_valid_name(const char *name);
 int is_valid_lot_id(const char *lot_id);
 int is_valid_dose(int dose);
-void by_order_entrance(VaccineList *list,VaccineLot lot);
-void parse_command_u(char* input, InoculationList* list, int language);
-//void initialize_inoculation_list(InoculationList *list);
+
+
+
+
 
 
 void initialize_date(Date *date) {
     date->year = 2025;
     date->month = 1;
     date->day = 1;
-    date->is_d = 0;
 }
 
 /**
@@ -100,33 +93,14 @@ void initialize_date(Date *date) {
  *
  * @param list Pointer to the VaccineList structure.
  */
-
 void initialize_vaccine_list(VaccineList *list) {
     list->first = NULL;
     list->last = NULL;
+    list->middle = NULL;
     list->size = 0;
     list->totalbatches = 0;
-    
-    // Initialize entry order tracking
-    list->first_entry_order = NULL;
-    list->last_entry_order = NULL;
-}
-void initialize_inoculation(Inoculation* inoculation) {
-    inoculation->user = NULL;
-    strcpy(inoculation->lot_id, "");
-    inoculation->day = 0;
-    inoculation->month = 0;
-    inoculation->year = 0;
 }
 
-
-/**
- * @brief Initialize the inoculation list.
- *
- * This function initializes the inoculation list by setting the first pointer to NULL.
- *
- * @param list Pointer to the InoculationList structure.
- */
 void trimTrailingSpaces(char *str) {
     int len = strlen(str);
     for(int i = len - 1; i >= 0; i--) {
@@ -173,18 +147,12 @@ void trimTrailingSpaces(char *str) {
  */
 int is_valid_date(int day, int month, int year,Date current_date) {
     int days_in_month[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    int comp;
     // Check year and month
-    comp=compare_dates(day, month, year,current_date.day ,current_date.month , current_date.year);
+
     if (month < 1 || month > 12) {
         return 0;
     }
-
-    if(current_date.is_d == 1) {
-        if (comp>0) return 0;
-    }
-    else
-        if (comp<0) return 0;
+    if (compare_dates(day, month, year,current_date.day ,current_date.month , current_date.year) <0) return 0;
 
     if (month == 2 && isLeapYear(year)) days_in_month[1] = 29;
     
@@ -283,82 +251,61 @@ int is_valid_name(const char *name) {
  * @param input The input command containing the lot details.
  * @param vaccine_list Pointer to the VaccineList structure.
  */
-void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,int language,int len)
- {  
-    char lot_id[len], vaccine_name[len];
+ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date, int language) {  
+    char lot_id[200], vaccine_name[200];
     int day, month, year, doses;
-    
 
-    if (vaccine_list->totalbatches >=1000) {
-        if (language == 1)
-            printf("demasiadas vacina\n");
-        else
-            printf("too many vaccines\n");
+    if (vaccine_list->totalbatches >= 1000) {
+        printf(language == 1 ? "demasiadas vacinas\n" : "too many vaccines\n");
         return;
     }
 
-    // Parse input (simplified example)
-    sscanf(input, "c %s %d-%d-%d %d %[^\n]", lot_id, &day, &month, &year, &doses, vaccine_name);
-    
+    // Read input safely
+    if (sscanf(input, "c %199s %d-%d-%d %d %199[^\n]", lot_id, &day, &month, &year, &doses, vaccine_name) != 6) {
+        printf("invalid input format\n");
+        return;
+    }
+
     if (!is_valid_lot_id(lot_id)) {
-        if (language == 1)
-            printf("lote inválido\n");
-        else
-         printf("invalid batch\n");
-        return;
-        
-    }
-   
-    // Validate date and doses
-    if (!is_valid_date(day, month, year,current_date) ) {
-        if (language == 1)
-            printf("data inválida\n");
-         else
-        printf("invalid date\n");
+        printf(language == 1 ? "lote inválido\n" : "invalid batch\n");
         return;
     }
 
-    if (!is_valid_name(vaccine_name))
-    {   if (language == 1)
-            printf("nome inválido\n");
-        else
-             printf("invalid name\n");
+    if (!is_valid_date(day, month, year, current_date)) {
+        printf(language == 1 ? "data inválida\n" : "invalid date\n");
+        return;
+    }
+
+    if (!is_valid_name(vaccine_name)) {
+        printf(language == 1 ? "nome inválido\n" : "invalid name\n");
         return;
     }
 
     if (!is_valid_dose(doses)) {
-        if (language == 1)
-            printf("quantidade inválida\n");
-        else
-        printf("invalid quantity\n");
+        printf(language == 1 ? "quantidade inválida\n" : "invalid quantity\n");
         return;
     }
 
     VaccineLot* newLot = (VaccineLot*)malloc(sizeof(VaccineLot));
-    if (newLot == NULL)
-    {   if (language == 1)
-            printf("sem memória\n");
-        else
-            printf("no memory\n");
-         return;
+    if (newLot == NULL) {
+        printf(language == 1 ? "sem memória\n" : "no memory\n");
+        return;
     }
- 
-    strcpy(newLot->name, vaccine_name);
-    trimTrailingSpaces(newLot->name);
-    strcpy(newLot->lot_id, lot_id);
+
+    strncpy(newLot->name, vaccine_name, 50);
+    newLot->name[50] = '\0';
+    strncpy(newLot->lot_id, lot_id, 20);
+    newLot->lot_id[20] = '\0';
+
     newLot->day = day;
     newLot->month = month;
     newLot->year = year;
     newLot->doses_available = doses;
     newLot->doses_used = 0;
 
-    add_vaccine_lot(newLot, vaccine_list,language);
-
-   
-    //free(newLot);
-
-
+    add_vaccine_lot(newLot, vaccine_list, language);
 }
+
 
 
 /**
@@ -371,21 +318,18 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
  * @return An integer less than, equal to, or greater than zero if the first lot is found, respectively, to be less than, to match, or to be greater than the second lot.
  */
 int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
-
-    if (lot1==NULL ) {
-       
-        return 0;
-    }
-    if (lot2==NULL) {
-   
-        return 0;
-    }
+    printf("321-----------\n");
+    if (lot1!=NULL)
+        printf("%s %s %02d-%02d-%04d %d %d\n", lot1->name, lot1->lot_id, lot1->day, lot1->month, lot1->year, lot1->doses_available, lot1->doses_used);
+    else if (lot2!=NULL)
+        printf("%s %s %02d-%02d-%04d %d %d\n", lot2->name, lot2->lot_id, lot2->day, lot2->month, lot2->year, lot2->doses_available, lot2->doses_used);
+    else
+        printf("327 all failes---------------------\n");
     
     int cmp = compare_dates(lot1->day, lot1->month, lot1->year, lot2->day, lot2->month, lot2->year);
     if (cmp != 0) return cmp;
     return strcmp(lot1->lot_id, lot2->lot_id);
 }
-
 
 /**
  * @brief Add a vaccine lot to the vaccine list.
@@ -399,82 +343,66 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
  * @param list Pointer to the VaccineList structure.
  * @param language The language for error messages (0 for English, 1 for Portuguese).
  */
- void add_vaccine_lot(VaccineLot *lot, VaccineList *list, int language) {
-    if (lot == NULL) {
-        printf("ERROR: lot is NULL before inserting!\n");
-        return;
-    }
-
-    if (lot->lot_id[0] == '\0') {
-        printf("ERROR: lot_id is empty before inserting!\n");
-        return;
-    }
-
+void add_vaccine_lot(VaccineLot *lot, VaccineList *list,int language) {
     // Check for duplicate lot IDs
     VaccineNode *current = list->first;
-    while (current != NULL) {
+    while (current != NULL) {c AB0385CE 28-11-2025 115 f702gJeGB3EeJzzRdjDt1L
         if (strcmp(current->data.lot_id, lot->lot_id) == 0) {
-            printf(language == 1 ? "número de lote duplicado\n" : "duplicate batch number\n");
+            if (language == 1)
+                printf("número de lote duplicado\n");
+            else
+                printf("duplicate batch number\n");
             free(lot);
-            return; 
+            return;
         }
         current = current->next;
     }
 
-    
-
     // Create a new node
     VaccineNode *new_node = malloc(sizeof(VaccineNode));
-    if (new_node == NULL) {
-        if (language == 1)
-            printf("sem memória\n");
-        else
-            printf("no memory\n");
-        return;
-    }
-
-    new_node->data = *lot;  // Copy the lot data
+    new_node->data = *lot;
     new_node->next = NULL;
-    new_node->lot = lot;
-  
-    // Add the new node to the list(in order of entrance)
-    //by_order_entrance(list,*lot);
 
-    // Add the new node to the list by expiry date and lot ID
-    // If list is empty, insert as first and last node
-    if (list->first == NULL) {
-        list->first = new_node;
-        list->last = new_node;
-    } else if (compare_lots(&new_node->data, &list->first->data) < 0) {
-        // Insert at the beginning
+    if (list->first == NULL || compare_lots(lot, &list->first->data) < 0) {
+        // Insert at the head
         new_node->next = list->first;
         list->first = new_node;
+        if (list->size == 0) list->last = new_node;
     } else {
-        // Find the correct position (ordered by expiry date and lot_id)
-        VaccineNode *prev = NULL;
-        current = list->first;
-        
-        while (current != NULL && compare_lots(lot, &current->data) >= 0) {
-            prev = current;
+        // Start searching from middle
+        current = list->middle;
+        if (compare_lots(lot, &current->data) < 0) {
+            current = list->first;  // Search in first half
+        }
+
+        if (lot==NULL)
+            printf("379lot is null\n");
+        if (current->next->data==NULL)
+            printf("381current is null\n");
+        /
+        while (current->next != NULL && compare_lots(lot, &current->next->data) >= 0) {
             current = current->next;
         }
 
-        // Insert after `prev`
-        new_node->next = current;
-        prev->next = new_node;
+        // Insert after current
+        new_node->next = current->next;
+        current->next = new_node;
 
-        // Update last if inserted at the end
-        if (current == NULL) {
-            list->last = new_node;
-        }
+        if (new_node->next == NULL) list->last = new_node; // Update last if inserted at end
     }
 
+    // Update size and middle pointer
     list->size++;
+    if (list->size == 1) {
+        list->middle = list->first;
+    } else if (list->size % 2 == 1) {
+        list->middle = list->middle->next;  // Move middle forward when size becomes odd
+    }
     list->totalbatches++;
+    printf("%s\n", lot->lot_id);
 
-    printf("%s\n", new_node->data.lot_id);
+
 }
-
 
 /**
  * @brief Find a vaccine lot by name.
@@ -485,7 +413,7 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
  * @param name The name of the vaccine to be found.
  * @return Pointer to the VaccineNode if found, NULL otherwise.
  */
-VaccineNode* find_vaccine_lot(VaccineList *list, const char *name) {
+VaccineNode *find_vaccine_lot(VaccineList* list, const char *name) {
     for (VaccineNode *current = list->first; current; current = current->next) {
         if (strcmp(current->data.name, name) == 0 && current->data.doses_available > 0) {
             return current;
@@ -503,7 +431,7 @@ VaccineNode* find_vaccine_lot(VaccineList *list, const char *name) {
  * @param lot_id The ID of the lot to be found.
  * @return Pointer to the VaccineNode if found, NULL otherwise.
  */
-VaccineNode* find_vaccine_lot_byId(VaccineList *list, const char *lot_id) {
+VaccineNode *find_vaccine_lot_byId(VaccineList* list, const char *lot_id) {
     for (VaccineNode *current = list->first; current; current = current->next) {
         if (strcmp(current->data.lot_id, lot_id) == 0) {
             return current;
@@ -521,14 +449,15 @@ VaccineNode* find_vaccine_lot_byId(VaccineList *list, const char *lot_id) {
  * @param lot_id The ID of the lot to be found.
  * @return Pointer to the InoculationNode if found, NULL otherwise.
  */
-InoculationNode* find_inoculation(InoculationList *list, const char *lot_id) {
+InoculationNode *find_inoculation(InoculationList* list, const char *lot_id) {
     for (InoculationNode *current = list->first; current; current = current->next) {
-        if (strcmp(current->data.lot_id, lot_id) == 0) {
+        if (strcmp(current->data.lot_id, lot_id)==0) {
             return current;
         }
     }
     return NULL;
 }
+
 
 /**
  * @brief List all vaccines or a specific vaccine.
@@ -630,37 +559,33 @@ int was_already_vaccinated(InoculationList *list, VaccineList *vaccine_list, cha
  * @param current_date The current date.
  */
 void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language) {
-    char user[INPUT_BUFFER_SIZE];
+    char user[201];
     char vaccine_name[51];
     Inoculation ino;
-    initialize_inoculation(&ino);
 
     if (sscanf(input, "a \"%[^\"]\" %50s", user, vaccine_name) != 2) {
-        sscanf(input, "a %s %s", user, vaccine_name);
+        sscanf(input, "a %s %50s", user, vaccine_name);
     }
+   
     VaccineNode *current = vaccine_list->first;
     VaccineNode *best_lot = NULL;
+
     while (current != NULL) {
         if (strcmp(current->data.name, vaccine_name) == 0 &&
-            current->data.doses_available > 0 &&
-            compare_dates(current->data.day, current->data.month, current->data.year,
-                          current_date.day, current_date.month, current_date.year) >= 0) {
+            current->data.doses_available > 0 && current->data.year >= current_date.year &&
+            current->data.month >= current_date.month && current->data.day >= current_date.day) {
             if (best_lot == NULL ||
-                compare_dates(current->data.day, current->data.month, current->data.year,
-                              best_lot->data.day, best_lot->data.month, best_lot->data.year) < 0) {
+                current->data.year < best_lot->data.year ||
+                (current->data.year == best_lot->data.year && current->data.month < best_lot->data.month) ||
+                (current->data.year == best_lot->data.year && current->data.month == best_lot->data.month && current->data.day < best_lot->data.day)) {
                 best_lot = current;
             }
         }
         current = current->next;
     }
 
-
     if (best_lot == NULL) {
-        if (language == 1)
-            printf("esgotado\n");
-        else
-            printf("no stock\n");
-
+        printf("no stock\n");
         return;
     }
 
@@ -674,14 +599,6 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
     
     best_lot->data.doses_available--;
     best_lot->data.doses_used++;
-    ino.user = (char*)malloc(strlen(user) + 1); // Allocate memory
-    if (ino.user == NULL) {
-        if (language == 1)
-        printf("sem memória\n");
-    else
-        printf("No memory.\n");
-    return;
-}
     strcpy(ino.user, user);
     strcpy(ino.lot_id, best_lot->data.lot_id);
     ino.day = current_date.day;
@@ -693,22 +610,13 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
         if (language == 1)
             printf("sem memória\n");
         else
-         printf("No memory.\n");
-
-    free(ino.user);
-    return;
-    
+        printf("No memory.\n");
+        exit(EXIT_FAILURE);
     }
     new_inoculation->data = ino;
-  // **Insert at the end instead of the beginning**
-  if (inoculation_list->first == NULL)
-   {
-        inoculation_list->first = new_inoculation;
-        inoculation_list->last = new_inoculation;
-    } else {
-        inoculation_list->last->next = new_inoculation;
-        inoculation_list->last = new_inoculation;
-    }
+    new_inoculation->next = inoculation_list->first;
+    inoculation_list->first = new_inoculation;
+
     printf("%s\n", best_lot->data.lot_id);
    
 }
@@ -725,30 +633,23 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
  */
 void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char* lot_id, int language) {
     VaccineNode *current = list->first;
-    VaccineNode *previous = NULL, *to_remove = NULL;
-
-    if (current == NULL) {
-        if (language == 1)
-                printf("%s: lote inexistente\n", lot_id);
-            else
-                printf("%s: no such batch\n", lot_id);
-            return;
-    }
+    VaccineNode *previous = NULL,*to_remove = NULL;
 
     trimTrailingSpaces(current->data.lot_id);
     trimTrailingSpaces(lot_id);
 
     if (find_inoculation(inoculation_list, lot_id) != NULL) {
+        
         to_remove = find_vaccine_lot_byId(list, lot_id);
         if (to_remove == NULL) {
             if (language == 1)
                 printf("%s: lote inexistente\n", lot_id);
             else
-                printf("%s: no such batch\n", lot_id);
+                printf("%s:no such batch\n", lot_id);
             return;
         }
         printf("%d\n", to_remove->data.doses_used);
-        to_remove->data.doses_available = 0;
+        to_remove->data.doses_available=0;
         return;
     }
     //removing the lot if it is not found in the inoculation list
@@ -760,8 +661,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                 previous->next = current->next;
             }
 
-            printf("%d\n", current->data.doses_used);  
-            free(current->lot); 
+            printf("%d\n", current->data.doses_used);   
             free(current);
             list->totalbatches--;
             return;
@@ -772,7 +672,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
     if (language == 1)
         printf("%s: lote inexistente\n", lot_id);
     else
-        printf("%s: no such batch\n", lot_id);
+        printf("%s:2222 no such batch", lot_id);
 }
 
 /**
@@ -786,11 +686,10 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
  * @param current_date The current date.
  */
  void parse_command_d(char *input, InoculationList *inoculation_list, Date current_date, int language) {
-    char user[INPUT_BUFFER_SIZE], lot_id[21] = "";
+    char user[201], lot_id[21] = "";
     int day, month, year,parsed = 0,count =0,user_found = 0,record_found = 0;  // Contador de inoculações apagadas
     InoculationNode *current = inoculation_list->first, *prev = NULL, *temp;
 
-    current_date.is_d = 1;
     
     parsed = sscanf(input, "d \"%[^\"]\" %d-%d-%d %20s", user, &day, &month, &year, lot_id);
     if (parsed==0) { 
@@ -808,7 +707,6 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                     prev->next = current->next;
                 }
                 current = current->next;
-                free(temp->data.user);
                 free(temp);
                 count++;  
                 continue;  
@@ -829,7 +727,8 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
         return;
     }
     else if (parsed == 4) {
-        if (!is_valid_date(day, month, year,current_date)) {
+        if (!is_valid_date(day, month, year,current_date) || compare_dates(year, month, day, current_date.year, current_date.month, current_date.day) > 0) {
+            
             if (language == 1)
                 printf("data inválida\n");
             else
@@ -848,7 +747,6 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                         prev->next = current->next;
                     }
                     current = current->next;
-                    free(temp->data.user);
                     free(temp);
                     count++;
                     continue;
@@ -864,15 +762,15 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                 printf("%s: no such user\n", user);
 
         } else if (!record_found) {
-            printf("%d\n", count);
+            printf("no such user\n");
         }
         if (count > 0) {
-            printf("%d\n", count);
+            printf("%d", count);
         }
         return;
     }
     else if (parsed == 5) {
-        if (!is_valid_date(day, month, year,current_date)) {
+        if (!is_valid_date(day, month, year,current_date) || compare_dates(year, month, day, current_date.year, current_date.month, current_date.day) > 0) {
             
             if (language == 1)
                 printf("data inválida\n");
@@ -894,7 +792,6 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                             prev->next = current->next;
                         }
                         current = current->next;
-                        free(temp->data.user);
                         free(temp);
                         count++;
                         continue;
@@ -924,7 +821,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                 printf("%s: no such batch\n", lot_id);
         }
         if (count > 0) {
-            printf("%d\n", count);
+            printf("%d", count);
         }
      
         return;
@@ -937,6 +834,20 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
     }
 }
 
+
+
+
+
+
+
+//to continue from here.................................................
+
+
+
+
+
+
+
  
 /**
  * @brief List all inoculations for a specific user.
@@ -947,26 +858,16 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
  * @param input The name of the user.
  * @param list Pointer to the InoculationList structure.
  */
-
- void parse_command_u(char* input, InoculationList* list, int language) {
+void parse_command_u(char* input, InoculationList* list, int language) {
     InoculationNode* current = list->first;
     int count = 0;
-    char name[INPUT_BUFFER_SIZE] = "";
+    char name[BUFSIZ];
 
     if (sscanf(input, "u \"%[^\"]\"", name) != 1) {
         sscanf(input, "u %s", name);
     }
-
-    if (strlen(name) == 0) {
-        // Print all inoculations if no name is provided
-        while (current != NULL) {
-            printf("%s %s %02d-%02d-%04d\n", current->data.user, current->data.lot_id, current->data.day, current->data.month, current->data.year);
-            current = current->next;
-        }
-        return;
-    }
-
     current = list->first;
+  
     while (current != NULL) {
         if (strcmp(current->data.user, name) == 0) {
             printf("%s %s %02d-%02d-%04d\n", current->data.user, current->data.lot_id, current->data.day, current->data.month, current->data.year);
@@ -983,6 +884,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
     }
 }
  
+
 /**
  * @brief Parse and execute the command to update the current date.
  *
@@ -1000,7 +902,7 @@ void parse_command_t(char * input, Date *current_date, int language) {
 
     if (!is_valid_date(day, month, year, *current_date)) {
         if (language == 1)
-             printf("data inválida\n");
+             printf("data invalida\n");
         else{
             printf("invalid date\n");
         }
@@ -1022,25 +924,23 @@ void parse_command_t(char * input, Date *current_date, int language) {
  * @param vaccine_list Pointer to the VaccineList structure.
  * @param inoculation_list Pointer to the InoculationList structure.
  */
-void free_memory(VaccineList *vaccine_list, InoculationList *inoculation_list) {
+void free_memory(VaccineList *vaccine_list,InoculationList* inoculation_list)
+{
     while (vaccine_list->first != NULL) {
         VaccineNode *temp = vaccine_list->first;
         vaccine_list->first = vaccine_list->first->next;
-        free(temp->lot);
         free(temp);
     }
     while (inoculation_list->first != NULL) {
         InoculationNode *temp = inoculation_list->first;
         inoculation_list->first = inoculation_list->first->next;
-        if (temp->data.user != NULL) {
-            free(temp->data.user);
-        }
         free(temp);
     }
 }
 
 
 int main(int argc , char *argv[]) {
+    // Initialize structures
 
     int language = 0;
     if (argc > 1) {
@@ -1050,23 +950,22 @@ int main(int argc , char *argv[]) {
     }
 
     VaccineList vaccine_list;
-
     initialize_vaccine_list(&vaccine_list);
     InoculationList inoculation_list;
     inoculation_list.first = NULL;
     Date current_date;
     initialize_date(&current_date);
-
   
-    char input[INPUT_BUFFER_SIZE];
-    while (fgets(input, INPUT_BUFFER_SIZE, stdin) != NULL) {
+    char input[BUFSIZ];
+    while (fgets(input, BUFSIZ, stdin) != NULL) {
         size_t len = strlen(input);
         if (len > 0 && input[len - 1] == '\n') {
             input[len - 1] = '\0';
         }
 
         if (input[0] == 'c') {
-            parse_command_c(input, &vaccine_list, current_date,language,len);
+            parse_command_c(input, &vaccine_list, current_date,language);
+           
         } else if (input[0] == 'l') {
             parse_command_l(input, &vaccine_list,language);
         } else if (input[0] == 'a') {
@@ -1080,13 +979,14 @@ int main(int argc , char *argv[]) {
         } else if (input[0] == 't') {
             parse_command_t(input, &current_date,language);
         } else if (input[0] == 'q') {
-            free_memory(&vaccine_list, &inoculation_list);
             break;
         }
         else
         continue;
         
     }
+
+
 
     return 0;
 }
