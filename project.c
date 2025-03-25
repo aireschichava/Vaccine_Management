@@ -352,7 +352,7 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
 
     add_vaccine_lot(newLot, vaccine_list,language);
 
-    ///free(newLot);
+   
     //free(newLot);
 
 
@@ -433,6 +433,7 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
 
     new_node->data = *lot;  // Copy the lot data
     new_node->next = NULL;
+  
     // Add the new node to the list(in order of entrance)
     //by_order_entrance(list,*lot);
 
@@ -441,7 +442,7 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
     if (list->first == NULL) {
         list->first = new_node;
         list->last = new_node;
-    } else if (compare_lots(lot, &list->first->data) < 0) {
+    } else if (compare_lots(new_node->data, &list->first->data) < 0) {
         // Insert at the beginning
         new_node->next = list->first;
         list->first = new_node;
