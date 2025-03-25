@@ -31,7 +31,10 @@ typedef struct {
 // Linked list nodes for dynamic storage
 typedef struct VaccineNode {
     VaccineLot data;
+    VaccineLot *lot;
+
     struct VaccineNode *next;
+
 } VaccineNode;
 
 typedef struct InoculationNode {
@@ -348,7 +351,6 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
     newLot->year = year;
     newLot->doses_available = doses;
     newLot->doses_used = 0;
-    
 
     add_vaccine_lot(newLot, vaccine_list,language);
 
@@ -433,6 +435,7 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
 
     new_node->data = *lot;  // Copy the lot data
     new_node->next = NULL;
+    new_node->lot = lot;
   
     // Add the new node to the list(in order of entrance)
     //by_order_entrance(list,*lot);
@@ -1022,6 +1025,7 @@ void free_memory(VaccineList *vaccine_list, InoculationList *inoculation_list) {
     while (vaccine_list->first != NULL) {
         VaccineNode *temp = vaccine_list->first;
         vaccine_list->first = vaccine_list->first->next;
+        free(temp->lot);
         free(temp);
     }
     while (inoculation_list->first != NULL) {
