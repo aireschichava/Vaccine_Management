@@ -306,7 +306,7 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
         
     }
    
-
+    // Validate date and doses
     if (!is_valid_date(day, month, year,current_date) ) {
         if (language == 1)
             printf("data inválida\n");
@@ -354,7 +354,6 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
 
    
     //free(newLot);
-    //again
 
 
 }
@@ -434,7 +433,7 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
 
     new_node->data = *lot;  // Copy the lot data
     new_node->next = NULL;
-    free(newLot);
+  
     // Add the new node to the list(in order of entrance)
     //by_order_entrance(list,*lot);
 
