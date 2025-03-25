@@ -445,7 +445,7 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
     if (list->first == NULL) {
         list->first = new_node;
         list->last = new_node;
-    } else if (compare_lots(new_node->data, &list->first->data) < 0) {
+    } else if (compare_lots(&new_node->data, &list->first->data) < 0) {
         // Insert at the beginning
         new_node->next = list->first;
         list->first = new_node;
@@ -760,7 +760,8 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                 previous->next = current->next;
             }
 
-            printf("%d\n", current->data.doses_used);   
+            printf("%d\n", current->data.doses_used);  
+            free(current->lot); 
             free(current);
             list->totalbatches--;
             return;
