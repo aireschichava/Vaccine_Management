@@ -335,8 +335,11 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
     if (newLot == NULL)
     {   if (language == 1)
             printf("sem memória\n");
+            
         else
             printf("no memory\n");
+        
+        free(newLot);
          return;
     }
  
@@ -351,6 +354,7 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
     
 
     add_vaccine_lot(newLot, vaccine_list,language);
+    
 
 
 }
@@ -430,11 +434,8 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
 
     new_node->data = *lot;  // Copy the lot data
     new_node->next = NULL;
-    // Add the new node to the list(in order of entrance)
-    //by_order_entrance(list,*lot);
+    free(lot);  // Free the original lot,after making the copy
 
-    // Add the new node to the list by expiry date and lot ID
-    // If list is empty, insert as first and last node
     if (list->first == NULL) {
         list->first = new_node;
         list->last = new_node;
@@ -464,6 +465,7 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
 
     list->size++;
     list->totalbatches++;
+    
 
     printf("%s\n", new_node->data.lot_id);
 }
@@ -720,7 +722,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
     VaccineNode *current = list->first;
     VaccineNode *previous = NULL, *to_remove = NULL;
 
-    if (current == NULL) {
+    if (current == NULL) { 
         if (language == 1)
                 printf("%s: lote inexistente\n", lot_id);
             else
