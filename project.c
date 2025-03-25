@@ -119,6 +119,11 @@ void initialize_inoculation(Inoculation* inoculation) {
     inoculation->year = 0;
 }
 
+void initialize_inoculation_list(InoculationList *list) {
+    list->first = NULL;
+    list->last = NULL;
+}
+
 
 /**
  * @brief Initialize the inoculation list.
@@ -618,6 +623,16 @@ int was_already_vaccinated(InoculationList *list, VaccineList *vaccine_list, cha
     return 0;
 }
 
+
+
+
+
+
+
+//change from variable assigning to direct assignmentin thge structure
+
+
+
 /**
  * @brief Apply a vaccine to a user.
  *
@@ -630,9 +645,9 @@ int was_already_vaccinated(InoculationList *list, VaccineList *vaccine_list, cha
  * @param current_date The current date.
  */
 void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language) {
-    char user[INPUT_BUFFER_SIZE];
-    char vaccine_name[51];
-    Inoculation ino;
+    char user[INPUT_BUFFER_SIZE]={0};
+    char vaccine_name[51]={0};
+    Inoculation ino={0};
     initialize_inoculation(&ino);
 
     if (sscanf(input, "a \"%[^\"]\" %50s", user, vaccine_name) != 2) {
@@ -663,15 +678,15 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
 
         return;
     }
-
-    if (was_already_vaccinated(inoculation_list, vaccine_list, user, vaccine_name, current_date)) {
-        if (language == 1)
-            printf("já vacinado\n");
-        else
-        printf("already vaccinated\n");
-        return;
-    }
-    
+    if (inoculation_list->first != NULL)
+        if (was_already_vaccinated(inoculation_list, vaccine_list, user, vaccine_name, current_date)) {
+            if (language == 1)
+                printf("já vacinado\n");
+            else
+            printf("already vaccinated\n");
+            return;
+        }
+        
     best_lot->data.doses_available--;
     best_lot->data.doses_used++;
     ino.user = (char*)malloc(strlen(user) + 1); // Allocate memory
@@ -699,7 +714,10 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
     return;
     
     }
+
+    
     new_inoculation->data = ino;
+    new_inoculation->next = NULL;
   // **Insert at the end instead of the beginning**
   if (inoculation_list->first == NULL)
    {
@@ -1050,12 +1068,11 @@ int main(int argc , char *argv[]) {
     }
 
     VaccineList vaccine_list;
-
-    initialize_vaccine_list(&vaccine_list);
     InoculationList inoculation_list;
-    inoculation_list.first = NULL;
     Date current_date;
     initialize_date(&current_date);
+    initialize_inoculation_list(&inoculation_list);
+    initialize_vaccine_list(&vaccine_list);
 
   
     char input[INPUT_BUFFER_SIZE];
