@@ -351,6 +351,7 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
     
 
     add_vaccine_lot(newLot, vaccine_list,language);
+    free(newLot);
 
 
 }
