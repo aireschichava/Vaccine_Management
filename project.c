@@ -306,7 +306,7 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
         
     }
    
-    // Validate date and doses
+
     if (!is_valid_date(day, month, year,current_date) ) {
         if (language == 1)
             printf("data inválida\n");
@@ -354,6 +354,7 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
 
    
     //free(newLot);
+    //again
 
 
 }
