@@ -1158,7 +1158,8 @@ void parse_command_t(char * input, Date *current_date, int language) {
         while (current != NULL) {
             inoNode_hTable *temp = current;
             current = current->next;
-
+            free(temp->value->data.user); // Free the user string
+            free(temp->value); // Free the InoculationNode
             // Free the inoNode_hTable node itself
             free(temp);
         }
