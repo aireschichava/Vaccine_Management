@@ -816,8 +816,23 @@ InoculationNode* find_user_hashTable(hashTable *hashTable, const char *username)
         inoculation_list->last = new_inoculation;
     }
 
+    InoculationNode *ht_ino = malloc(sizeof(InoculationNode));
+    if (ht_ino == NULL) {
+        printf(language == 1 ? "sem memória\n" : "No memory.\n");
+        free(ino.user);
+        free(new_inoculation);
+        return;
+    }
+  
+    ht_ino->data.user = (char*)malloc(strlen(user) + 1);
+    strcpy(ht_ino->data.user, user);
+    strcpy(ht_ino->data.lot_id, best_lot->data.lot_id);
+    ht_ino->data.day = current_date.day;
+    ht_ino->data.month = current_date.month;
+    ht_ino->data.year = current_date.year;
+    ht_ino->next = NULL;
     // Insert into hash table
-    insert_hashTable(hash_table, new_inoculation,vaccine_name);
+    insert_hashTable(hash_table, ht_ino,vaccine_name);
 
     // Print the lot ID
     printf("%s\n", best_lot->data.lot_id);
