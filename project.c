@@ -28,7 +28,7 @@ typedef struct {
     int day, month, year; 
 } Inoculation;
 
-// Linked list nodes for dynamic storage
+//the data is a copy of *lot, we keep track of it becuause when we freed it gave us problems
 typedef struct VaccineNode {
     VaccineLot data;
     VaccineLot *lot;
@@ -58,6 +58,19 @@ typedef struct {
 } VaccineList;
 
 
+typedef struct inoNode_hTable {
+    int key;
+    InoculationNode *value;
+    struct inoNode_hTable *next;
+    char vaccine_name[51];
+} inoNode_hTable;
+
+typedef struct {
+    inoNode_hTable* table[19997];//prime number, closest to 20000
+    int capacity;
+}hashTable;
+
+
 
 int isLeapYear(int year);
 int is_valid_date(int day, int month, int year, Date current_date);
@@ -68,14 +81,14 @@ void initialize_vaccine_list(VaccineList *list);
 int compare_lots(VaccineLot *lot1, VaccineLot *lot2);
 VaccineNode* find_vaccine_lot(VaccineList *list, const char *name);
 void parse_command_l(char* input, VaccineList *vaccine_list, int language);
-void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language); 
-int was_already_vaccinated(InoculationList *list, VaccineList *vaccine_list, char *user, char *vaccine_name, Date current_date);
+void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, hashTable *hash_table, Date current_date, int language);
+int was_already_vaccinated(hashTable *hashTable, char *user, char *vaccine_name, Date current_date);
 InoculationNode* find_inoculation(InoculationList *list, const char *lot_id);
 void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char* lot_id, int language);
 VaccineNode* find_vaccine_lot_byId(VaccineList *list, const char *lot_id);
 void parse_command_d(char *input, InoculationList *inoculation_list, Date current_date, int language);
 void trimTrailingSpaces(char *str);
-void free_memory(VaccineList *vaccine_list, InoculationList *inoculation_list);
+void free_memory(VaccineList *vaccine_list, InoculationList *inoculation_list, hashTable *hash_table);
 void initialize_date(Date *date);
 int compare_dates(int d1, int m1, int y1, int d2, int m2, int y2);
 int is_valid_name(const char *name);
@@ -83,6 +96,10 @@ int is_valid_lot_id(const char *lot_id);
 int is_valid_dose(int dose);
 void by_order_entrance(VaccineList *list,VaccineLot lot);
 void parse_command_u(char* input, InoculationList* list, int language);
+unsigned long hash_username(const char *username);
+void insert_hashTable(hashTable *hashTable, InoculationNode *value, char *vaccine_name);
+void initialize_hashTable(hashTable *hashTable);
+void initialize_inoculation(Inoculation* inoculation);
 //void initialize_inoculation_list(InoculationList *list);
 
 
@@ -124,6 +141,12 @@ void initialize_inoculation_list(InoculationList *list) {
     list->last = NULL;
 }
 
+void initialize_hashTable(hashTable *hashTable) {
+    hashTable->capacity = 19997;
+    for (int i = 0; i < hashTable->capacity; i++) {
+        hashTable->table[i] = NULL;
+    }
+}
 
 /**
  * @brief Initialize the inoculation list.
@@ -142,14 +165,6 @@ void trimTrailingSpaces(char *str) {
         }
     }
 }
-/**
- * @brief Initialize the vaccine list.
- *
- * This function initializes the vaccine list by setting the first, last, and middle pointers to NULL and the size to 0.
- *
- * @param list Pointer to the VaccineList structure.
- */
-
 
 /**
  * @brief Handle leap years.
@@ -364,7 +379,6 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
 
 
 }
-
 
 /**
  * @brief Compare two vaccine lots by expiry date and lot ID.
@@ -599,38 +613,126 @@ void parse_command_l(char* input, VaccineList *vaccine_list, int language) {
  * @param current_date The current date.
  * @return 1 if the user has already been vaccinated, 0 otherwise.
  */
-int was_already_vaccinated(InoculationList *list, VaccineList *vaccine_list, char *user, char *vaccine_name, Date current_date) {
-    InoculationNode *current = list->first;
+ int was_already_vaccinated(hashTable *hashTable, char *user, char *vaccine_name, Date current_date) {
+    // Check if the hash table, user, or vaccine_name is NULL
+    if (hashTable == NULL || user == NULL || vaccine_name == NULL) {
+        return 0; // Cannot determine vaccination status
+    }
 
+    // Look up the user in the hash table
+    int key = hash_username(user) % hashTable->capacity;
+    inoNode_hTable *current = hashTable->table[key];
+
+    // Traverse the hash table bucket for the user
     while (current != NULL) {
-        if (strcmp(current->data.user, user) == 0) {
-            VaccineNode *vaccine = vaccine_list->first;
-            while (vaccine != NULL) {
-                if (strcmp(vaccine->data.lot_id, current->data.lot_id) == 0 &&
-                    strcmp(vaccine->data.name, vaccine_name) == 0) {
-                    if (current->data.day == current_date.day &&
-                        current->data.month == current_date.month &&
-                        current->data.year == current_date.year) {
-                        return 1;
-                    }
+        // Check if the vaccine name matches
+        if (strcmp(current->vaccine_name, vaccine_name) == 0) {
+            // Traverse the user's inoculations
+            InoculationNode *inoculation = current->value;
+            while (inoculation != NULL) {
+                // Check if the inoculation date matches the current date
+                if (inoculation->data.user != NULL &&  // Ensure user is not NULL
+                    strcmp(inoculation->data.user, user) == 0 &&
+                    inoculation->data.day == current_date.day &&
+                    inoculation->data.month == current_date.month &&
+                    inoculation->data.year == current_date.year) {
+                    return 1; // User has already been vaccinated with this vaccine on this date
                 }
-                vaccine = vaccine->next;
+                inoculation = inoculation->next;
             }
         }
         current = current->next;
     }
-
-    return 0;
+    return 0; // User has not been vaccinated
 }
 
 
 
+/**
+ * @brief Hash function for the username.
+ *
+ * This function generates a hash value for a given username.
+ *
+ * @param username The username to be hashed.
+ * @return The hash value of the username.
+ */
+unsigned long hash_username(const char *username) {
+    unsigned long hash = 5381;
+    int c;
+
+    while ((c = *username++)) {
+        hash = ((hash << 5) + hash) + c; /* hash * 33 + c */
+    }
+
+    return hash;
+}
+
+
+/**
+ * @brief Insert a node into the hash table.
+ *
+ * This function inserts a node into the hash table.
+ *
+ * @param hashTable Pointer to the hashTable structure.
+ * @param value Pointer to the InoculationNode structure to be inserted.
+ */
+void insert_hashTable(hashTable *hashTable, InoculationNode *value, char *vaccine_name) {
+    
+    if (!hashTable || !value) {
+        return; // Return failure if hashTable or value is NULL
+    }
+    int key = hash_username(value->data.user) % hashTable->capacity;
+  
+    //the hash tbale is a table of pointers of inoNode_hTable node so we need to allocate memory for each node
+    inoNode_hTable *new_node =(inoNode_hTable *) malloc(sizeof(inoNode_hTable));//need to freeee
+    
+    //each inNode_hTable node has a key and a value and a pointer to the next node
+    new_node->key = key;
+    new_node->value = value;
+    strcpy(new_node->vaccine_name,vaccine_name);
+    new_node->next = NULL; 
+
+    if (hashTable->table[key]==NULL)
+    { // No collision: directly assign the new node
+      hashTable->table[key]=new_node;
+        return;
+    }
+    else
+    {// Collision Handling: Chaining with Linked List, insert at the beginning
+        //hashTable->table[key]; gives us the first node of the linked list
+        new_node->next = hashTable->table[key];
+        hashTable->table[key] = new_node;//replaces the first node of the linked list with the new node
+        return;
+    }
+   
+}
 
 
 
+/**
+ * @brief Find a node in the hash table.
+ *
+ * This function finds a node in the hash table by the given username.
+ *
+ * @param hashTable Pointer to the hashTable structure.
+ * @param username The username to be found.
+ * @return Pointer to the InoculationNode if found, NULL otherwise.
+ */
 
-//change from variable assigning to direct assignmentin thge structure
-
+InoculationNode* find_user_hashTable(hashTable *hashTable, const char *username) {
+    if (!hashTable) {
+        return NULL; // Return failure if hashTable is NULL
+    }
+    int key = hash_username(username) % hashTable->capacity;
+    inoNode_hTable *current = hashTable->table[key];
+    while (current != NULL) {
+        if (strcmp(current->value->data.user, username) == 0) {
+            return current->value;
+        }
+        current = current->next;
+    }
+    return NULL;
+}
 
 
 /**
@@ -644,15 +746,18 @@ int was_already_vaccinated(InoculationList *list, VaccineList *vaccine_list, cha
  * @param inoculation_list Pointer to the InoculationList structure.
  * @param current_date The current date.
  */
-void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, Date current_date, int language) {
-    char user[INPUT_BUFFER_SIZE]={0};
-    char vaccine_name[51]={0};
-    Inoculation ino={0};
+ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, hashTable *hash_table, Date current_date, int language) {
+    char user[INPUT_BUFFER_SIZE] = {0};
+    char vaccine_name[51] = {0};
+    Inoculation ino = {0};
     initialize_inoculation(&ino);
 
+    // Parse input
     if (sscanf(input, "a \"%[^\"]\" %50s", user, vaccine_name) != 2) {
         sscanf(input, "a %s %s", user, vaccine_name);
     }
+
+    // Find the best lot
     VaccineNode *current = vaccine_list->first;
     VaccineNode *best_lot = NULL;
     while (current != NULL) {
@@ -669,34 +774,28 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
         current = current->next;
     }
 
-
+    // Handle no stock
     if (best_lot == NULL) {
-        if (language == 1)
-            printf("esgotado\n");
-        else
-            printf("no stock\n");
-
+        printf(language == 1 ? "esgotado\n" : "no stock\n");
         return;
     }
-    if (inoculation_list->first != NULL)
-        if (was_already_vaccinated(inoculation_list, vaccine_list, user, vaccine_name, current_date)) {
-            if (language == 1)
-                printf("já vacinado\n");
-            else
-            printf("already vaccinated\n");
-            return;
-        }
-        
+
+    // Check if user is already vaccinated
+    if (hash_table != NULL && was_already_vaccinated(hash_table, user, vaccine_name, current_date)) {
+        printf(language == 1 ? "já vacinado\n" : "already vaccinated\n");
+        return;
+    }
+
+    // Update vaccine lot
     best_lot->data.doses_available--;
     best_lot->data.doses_used++;
-    ino.user = (char*)malloc(strlen(user) + 1); // Allocate memory
+
+    // Create inoculation
+    ino.user = (char*)malloc(strlen(user) + 1);
     if (ino.user == NULL) {
-        if (language == 1)
-        printf("sem memória\n");
-    else
-        printf("No memory.\n");
-    return;
-}
+        printf(language == 1 ? "sem memória\n" : "No memory.\n");
+        return;
+    }
     strcpy(ino.user, user);
     strcpy(ino.lot_id, best_lot->data.lot_id);
     ino.day = current_date.day;
@@ -705,30 +804,28 @@ void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *in
 
     InoculationNode *new_inoculation = malloc(sizeof(InoculationNode));
     if (new_inoculation == NULL) {
-        if (language == 1)
-            printf("sem memória\n");
-        else
-         printf("No memory.\n");
-
-    free(ino.user);
-    return;
-    
+        printf(language == 1 ? "sem memória\n" : "No memory.\n");
+        free(ino.user);
+        return;
     }
 
-    
     new_inoculation->data = ino;
     new_inoculation->next = NULL;
-  // **Insert at the end instead of the beginning**
-  if (inoculation_list->first == NULL)
-   {
+
+    // Insert into inoculation list
+    if (inoculation_list->first == NULL) {
         inoculation_list->first = new_inoculation;
         inoculation_list->last = new_inoculation;
     } else {
         inoculation_list->last->next = new_inoculation;
         inoculation_list->last = new_inoculation;
     }
+
+    // Insert into hash table
+    insert_hashTable(hash_table, new_inoculation,vaccine_name);
+
+    // Print the lot ID
     printf("%s\n", best_lot->data.lot_id);
-   
 }
 
 /**
@@ -1031,6 +1128,33 @@ void parse_command_t(char * input, Date *current_date, int language) {
     printf("%02d-%02d-%04d\n",current_date->day, current_date->month, current_date->year);
 
 }
+
+
+/**
+ * @brief Free the memory allocated for the hash table.
+ *
+ * This function frees all the memory allocated for the `inoNode_hTable` nodes
+ * in the hash table, including the linked lists in each bucket.
+ *
+ * @param hash_table Pointer to the hashTable structure.
+ */
+ void free_hashTable(hashTable *hash_table) {
+    if (!hash_table) {
+        return;
+    }
+
+    for (int i = 0; i < hash_table->capacity; i++) {
+        inoNode_hTable *current = hash_table->table[i];
+        while (current != NULL) {
+            inoNode_hTable *temp = current;
+            current = current->next;
+
+            // Free the inoNode_hTable node itself
+            free(temp);
+        }
+        hash_table->table[i] = NULL;
+    }
+}
 /**
  * @brief Free the memory allocated for the vaccine and inoculation lists.
  *
@@ -1040,7 +1164,7 @@ void parse_command_t(char * input, Date *current_date, int language) {
  * @param vaccine_list Pointer to the VaccineList structure.
  * @param inoculation_list Pointer to the InoculationList structure.
  */
-void free_memory(VaccineList *vaccine_list, InoculationList *inoculation_list) {
+void free_memory(VaccineList *vaccine_list, InoculationList *inoculation_list,hashTable *hash_table) {
     while (vaccine_list->first != NULL) {
         VaccineNode *temp = vaccine_list->first;
         vaccine_list->first = vaccine_list->first->next;
@@ -1055,8 +1179,8 @@ void free_memory(VaccineList *vaccine_list, InoculationList *inoculation_list) {
         }
         free(temp);
     }
+    free_hashTable(hash_table);
 }
-
 
 int main(int argc , char *argv[]) {
 
@@ -1073,8 +1197,10 @@ int main(int argc , char *argv[]) {
     initialize_date(&current_date);
     initialize_inoculation_list(&inoculation_list);
     initialize_vaccine_list(&vaccine_list);
+    hashTable hash_table;
+    initialize_hashTable(&hash_table);
 
-  
+
     char input[INPUT_BUFFER_SIZE];
     while (fgets(input, INPUT_BUFFER_SIZE, stdin) != NULL) {
         size_t len = strlen(input);
@@ -1087,8 +1213,7 @@ int main(int argc , char *argv[]) {
         } else if (input[0] == 'l') {
             parse_command_l(input, &vaccine_list,language);
         } else if (input[0] == 'a') {
-            parse_command_a(input, &vaccine_list, &inoculation_list, current_date,language);
-        } else if (input[0] == 'r') {
+            parse_command_a(input, &vaccine_list, &inoculation_list, &hash_table, current_date, language);        } else if (input[0] == 'r') {
             parse_command_r(&vaccine_list, &inoculation_list, input+2,language);
         } else if (input[0] == 'd') {
             parse_command_d(input, &inoculation_list, current_date,language);
@@ -1097,7 +1222,7 @@ int main(int argc , char *argv[]) {
         } else if (input[0] == 't') {
             parse_command_t(input, &current_date,language);
         } else if (input[0] == 'q') {
-            free_memory(&vaccine_list, &inoculation_list);
+            free_memory(&vaccine_list, &inoculation_list,&hash_table);
             break;
         }
         else
