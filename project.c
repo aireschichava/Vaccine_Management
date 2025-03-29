@@ -615,33 +615,29 @@ void parse_command_l(char* input, VaccineList *vaccine_list, int language) {
  */
  int was_already_vaccinated(hashTable *hashTable, char *user, char *vaccine_name, Date current_date) {
     // Check if the hash table, user, or vaccine_name is NULL
-    if (hashTable == NULL || user == NULL || vaccine_name == NULL) {
+    if (hashTable == NULL || user == NULL || vaccine_name == NULL || hashTable->capacity <= 0) {
         return 0; // Cannot determine vaccination status
     }
 
     // Look up the user in the hash table
     int key = hash_username(user) % hashTable->capacity;
-    inoNode_hTable *current = hashTable->table[key];
+    inoNode_hTable *ht_node = hashTable->table[key];
 
     // Traverse the hash table bucket for the user
-    while (current != NULL) {
+    while (ht_node != NULL) {
         // Check if the vaccine name matches
-        if (strcmp(current->vaccine_name, vaccine_name) == 0) {
-            // Traverse the user's inoculations
-            InoculationNode *inoculation = current->value;
-            while (inoculation != NULL) {
-                // Check if the inoculation date matches the current date
-                if (inoculation->data.user != NULL &&  // Ensure user is not NULL
-                    strcmp(inoculation->data.user, user) == 0 &&
-                    inoculation->data.day == current_date.day &&
-                    inoculation->data.month == current_date.month &&
-                    inoculation->data.year == current_date.year) {
-                    return 1; // User has already been vaccinated with this vaccine on this date
+        if (strcmp(ht_node->vaccine_name, vaccine_name) == 0) {
+            // Check if the user matches
+            if (ht_node->value != NULL && ht_node->value->data.user != NULL &&
+                strcmp(ht_node->value->data.user, user) == 0) {
+                // Check if the date matches
+                if (compare_dates(ht_node->value->data.day, ht_node->value->data.month, ht_node->value->data.year,
+                                  current_date.day, current_date.month, current_date.year) == 0) {
+                    return 1; // User has been vaccinated
                 }
-                inoculation = inoculation->next;
             }
         }
-        current = current->next;
+        ht_node = ht_node->next;
     }
     return 0; // User has not been vaccinated
 }
@@ -706,7 +702,6 @@ void insert_hashTable(hashTable *hashTable, InoculationNode *value, char *vaccin
     }
    
 }
-
 
 
 /**
