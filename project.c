@@ -1152,7 +1152,7 @@ void parse_command_t(char * input, Date *current_date, int language) {
     if (!hash_table) {
         return;
     }
-
+//we need to free both the ht nodes and the user name
     for (int i = 0; i < hash_table->capacity; i++) {
         inoNode_hTable *current = hash_table->table[i];
         while (current != NULL) {
@@ -1245,6 +1245,3 @@ int main(int argc , char *argv[]) {
 }
 
 
-
-// validate the name etc
-// testing testing
