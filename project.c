@@ -47,7 +47,6 @@ typedef struct {
     InoculationNode *last;
 } InoculationList;
 
-
 typedef struct {
     VaccineNode *first;
     VaccineNode *last;
@@ -71,7 +70,6 @@ typedef struct {
 }hashTable;
 
 
-
 int isLeapYear(int year);
 int is_valid_date(int day, int month, int year, Date current_date);
 void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date, int language, int len);
@@ -86,7 +84,7 @@ int was_already_vaccinated(hashTable *hashTable, char *user, char *vaccine_name,
 InoculationNode* find_inoculation(InoculationList *list, const char *lot_id);
 void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char* lot_id, int language);
 VaccineNode* find_vaccine_lot_byId(VaccineList *list, const char *lot_id);
-void parse_command_d(char *input, InoculationList *inoculation_list, Date current_date, int language);
+void parse_command_d(char *input,hashTable *hashTable, InoculationList *inoculation_list, Date current_date, int language);
 void trimTrailingSpaces(char *str);
 void free_memory(VaccineList *vaccine_list, InoculationList *inoculation_list, hashTable *hash_table);
 void initialize_date(Date *date);
@@ -100,7 +98,9 @@ unsigned long hash_username(const char *username);
 void insert_hashTable(hashTable *hashTable, InoculationNode *value, char *vaccine_name);
 void initialize_hashTable(hashTable *hashTable);
 void initialize_inoculation(Inoculation* inoculation);
-//void initialize_inoculation_list(InoculationList *list);
+void remove_user_in_hT(hashTable *hashTable, const char *user);
+void remove_user_in_hT_date(hashTable *hashTable, const char *user, int day, int month, int year);
+void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *lot_id);
 
 
 void initialize_date(Date *date) {
@@ -374,10 +374,6 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,i
 
     add_vaccine_lot(newLot, vaccine_list,language);
 
-   
-    //free(newLot);
-
-
 }
 
 /**
@@ -439,9 +435,6 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
         }
         current = current->next;
     }
-
-    
-
     // Create a new node
     VaccineNode *new_node = malloc(sizeof(VaccineNode));
     if (new_node == NULL) {
@@ -493,7 +486,6 @@ int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
 
     printf("%s\n", new_node->data.lot_id);
 }
-
 
 /**
  * @brief Find a vaccine lot by name.
@@ -641,8 +633,6 @@ void parse_command_l(char* input, VaccineList *vaccine_list, int language) {
     }
     return 0; // User has not been vaccinated
 }
-
-
 
 /**
  * @brief Hash function for the username.
@@ -816,23 +806,8 @@ InoculationNode* find_user_hashTable(hashTable *hashTable, const char *username)
         inoculation_list->last = new_inoculation;
     }
 
-    InoculationNode *ht_ino = malloc(sizeof(InoculationNode));
-    if (ht_ino == NULL) {
-        printf(language == 1 ? "sem memória\n" : "No memory.\n");
-        free(ino.user);
-        free(new_inoculation);
-        return;
-    }
-  
-    ht_ino->data.user = (char*)malloc(strlen(user) + 1);
-    strcpy(ht_ino->data.user, user);
-    strcpy(ht_ino->data.lot_id, best_lot->data.lot_id);
-    ht_ino->data.day = current_date.day;
-    ht_ino->data.month = current_date.month;
-    ht_ino->data.year = current_date.year;
-    ht_ino->next = NULL;
-    // Insert into hash table
-    insert_hashTable(hash_table, ht_ino,vaccine_name);
+    // Insert into hash table the nodes for better lookup
+    insert_hashTable(hash_table, new_inoculation ,vaccine_name);
 
     // Print the lot ID
     printf("%s\n", best_lot->data.lot_id);
@@ -910,7 +885,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
  * @param inoculation_list Pointer to the InoculationList structure.
  * @param current_date The current date.
  */
- void parse_command_d(char *input, InoculationList *inoculation_list, Date current_date, int language) {
+ void parse_command_d(char *input,hashTable *hash_table, InoculationList *inoculation_list, Date current_date, int language) {
     char user[INPUT_BUFFER_SIZE], lot_id[21] = "";
     int day, month, year,parsed = 0,count =0,user_found = 0,record_found = 0;  // Contador de inoculações apagadas
     InoculationNode *current = inoculation_list->first, *prev = NULL, *temp;
@@ -924,6 +899,10 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
     
       if (parsed == 1) {
 
+        // Remove all inoculations of the user on hash tablein(hashTable,user);
+        remove_user_in_hT(hash_table, user);
+
+        // Remove all inoculations of the user in the inoculation list
         while (current != NULL) {
             if (strcmp(current->data.user, user) == 0) {
                 temp = current;
@@ -953,6 +932,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
         }
         return;
     }
+    //remove all inos for the user on that specific date 4 because we get the name and the day,month and year
     else if (parsed == 4) {
         if (!is_valid_date(day, month, year,current_date)) {
             if (language == 1)
@@ -966,6 +946,11 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                 user_found = 1;
                 if (compare_dates(current->data.year, current->data.month, current->data.day, year, month, day) == 0) {
                     record_found = 1;
+
+                    // Remove the inoculation from the hash table on the same date in ht
+                    remove_user_in_hT_date(hash_table, user,day, month, year);
+
+                    // Remove the inoculation from the inoculation list
                     temp = current;
                     if (prev == NULL) {
                         inoculation_list->first = current->next;
@@ -996,6 +981,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
         }
         return;
     }
+    //remove inos for a specific user on a specific date for a specific lot
     else if (parsed == 5) {
         if (!is_valid_date(day, month, year,current_date)) {
             
@@ -1011,6 +997,10 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                 user_found = 1;
                 if (compare_dates(current->data.year, current->data.month, current->data.day, year, month, day) == 0) {
                     record_found = 1;
+
+                // Remove the inoculation from the hash table on the same date in ht for a specific lot
+                    remove_user_in_hT_lot(hash_table, user,lot_id);
+                   
                     if (strcmp(current->data.lot_id, lot_id) == 0) {
                         temp = current;
                         if (prev == NULL) {
@@ -1059,6 +1049,104 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
      {
         printf("Formato inválido de entrada.\n");
         
+    }
+}
+
+/**
+ * @brief Remove a user from the hash table, its for command d but for the hash table elements
+ *
+ *we remove all the users htnodes in the hash table since we are deleting all theyre  records
+ * This function removes a user from the hash table by traversing the linked list in the bucket.
+ *
+ * @param hashTable Pointer to the hashTable structure.
+ * @param user The username to be removed.
+ */
+
+void remove_user_in_hT(hashTable *hashTable, const char *user) {
+    int key = hash_username(user) % hashTable->capacity;
+    inoNode_hTable *current = hashTable->table[key];
+    inoNode_hTable *prev = NULL;
+
+    while (current != NULL) {
+        if (current->value && current->value->data.user && strcmp(current->value->data.user, user) == 0) {
+            if (prev == NULL) {
+                hashTable->table[key] = current->next;
+            } else {
+                prev->next = current->next;
+            }
+            inoNode_hTable *temp = current;
+            current = current->next;
+            free(temp);
+        } else {
+            prev = current;
+            current = current->next;
+        }
+    }
+}
+
+/**
+ * @brief Remove a user from the hash table on a specific date.
+ *
+ * This function removes a user from the hash table on a specific date by traversing the linked list in the bucket.
+ *
+ * @param hashTable Pointer to the hashTable structure.
+ * @param user The username to be removed.
+ * @param day The day of the inoculation.
+ * @param month The month of the inoculation.
+ * @param year The year of the inoculation.
+ */
+void remove_user_in_hT_date(hashTable *hashTable, const char *user, int day, int month, int year) {
+    int key = hash_username(user) % hashTable->capacity;
+    inoNode_hTable *current = hashTable->table[key];
+    inoNode_hTable *prev = NULL;
+
+    while (current != NULL) {
+        if (current->value && current->value->data.user && strcmp(current->value->data.user, user) == 0 &&
+            current->value->data.day == day && current->value->data.month == month && current->value->data.year == year) {
+            if (prev == NULL) {
+                hashTable->table[key] = current->next;
+            } else {
+                prev->next = current->next;
+            }
+            inoNode_hTable *temp = current;
+            current = current->next;
+            free(temp);
+        } else {
+            prev = current;
+            current = current->next;
+        }
+    }
+}
+
+/**
+ * @brief Remove a user from the hash table for a specific lot.
+ *
+ * This function removes a user from the hash table for a specific lot by traversing the linked list in the bucket.
+ *
+ * @param hashTable Pointer to the hashTable structure.
+ * @param user The username to be removed.
+ * @param lot_id The ID of the lot to be removed.
+ */
+void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *lot_id) {
+    int key = hash_username(user) % hashTable->capacity;
+    inoNode_hTable *current = hashTable->table[key];
+    inoNode_hTable *prev = NULL;
+
+    while (current != NULL) {
+        if (current->value && current->value->data.user && strcmp(current->value->data.user, user) == 0 &&
+            strcmp(current->value->data.lot_id, lot_id) == 0) {
+            if (prev == NULL) {
+                hashTable->table[key] = current->next;
+            } else {
+                prev->next = current->next;
+            }
+            inoNode_hTable *temp = current;
+            current = current->next;
+            free(temp);
+        } else {
+            prev = current;
+            current = current->next;
+        }
     }
 }
 
@@ -1139,7 +1227,6 @@ void parse_command_t(char * input, Date *current_date, int language) {
 
 }
 
-
 /**
  * @brief Free the memory allocated for the hash table.
  *
@@ -1152,15 +1239,11 @@ void parse_command_t(char * input, Date *current_date, int language) {
     if (!hash_table) {
         return;
     }
-//we need to free both the ht nodes and the user name
     for (int i = 0; i < hash_table->capacity; i++) {
         inoNode_hTable *current = hash_table->table[i];
         while (current != NULL) {
             inoNode_hTable *temp = current;
             current = current->next;
-            free(temp->value->data.user); // Free the user string
-            free(temp->value); // Free the InoculationNode
-            // Free the inoNode_hTable node itself
             free(temp);
         }
         hash_table->table[i] = NULL;
@@ -1227,7 +1310,7 @@ int main(int argc , char *argv[]) {
             parse_command_a(input, &vaccine_list, &inoculation_list, &hash_table, current_date, language);        } else if (input[0] == 'r') {
             parse_command_r(&vaccine_list, &inoculation_list, input+2,language);
         } else if (input[0] == 'd') {
-            parse_command_d(input, &inoculation_list, current_date,language);
+            parse_command_d(input,&hash_table, &inoculation_list, current_date,language);
         } else if (input[0] == 'u') {
             parse_command_u(input, &inoculation_list,language);
         } else if (input[0] == 't') {
