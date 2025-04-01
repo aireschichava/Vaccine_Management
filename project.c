@@ -101,6 +101,10 @@ void initialize_inoculation(Inoculation* inoculation);
 void remove_user_in_hT(hashTable *hashTable, const char *user);
 void remove_user_in_hT_date(hashTable *hashTable, const char *user, int day, int month, int year);
 void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *lot_id);
+void remove_user_ino_nodes(InoculationNode *current,InoculationList *inoculation_list,hashTable *hash_table,char *user,int language);
+void remove_user_ino_nodes_date(InoculationNode *current, InoculationList *inoculation_list, hashTable *hash_table, char *user, int language,int day, int month, int year);
+void remove_user_ino_nodes_lot(InoculationNode *current, InoculationList *inoculation_list, hashTable *hash_table, char *user, int language,int day, int month, int year, char *lot_id);
+
 
 
 void initialize_date(Date *date) {
@@ -693,7 +697,6 @@ void insert_hashTable(hashTable *hashTable, InoculationNode *value, char *vaccin
    
 }
 
-
 /**
  * @brief Find a node in the hash table.
  *
@@ -753,6 +756,9 @@ InoculationNode* find_user_hashTable(hashTable *hashTable, const char *username)
             if (best_lot == NULL ||
                 compare_dates(current->data.day, current->data.month, current->data.year,
                               best_lot->data.day, best_lot->data.month, best_lot->data.year) < 0) {
+                                //here we compared the the lot that we are looping at the momemnt with the lot 
+                                //that we had selected as the best lot
+                                //incase we do'nt have a best lot yet, then the best lot is the current lot 
                 best_lot = current;
             }
         }
@@ -875,36 +881,78 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
         printf("%s: no such batch\n", lot_id);
 }
 
+
+
 /**
- * @brief Parse and execute the command to delete inoculations.
+ * @brief Remove a user from the hash table.
  *
- * This function parses the input command to delete inoculations from the inoculation list.
- * It can delete all inoculations of a user, all inoculations on a specific date, or a specific inoculation.
+ * This function removes a user from the ino nodes by traversing the linked list(all records).
  *
- * @param input The input command containing the deletion details.
- * @param inoculation_list Pointer to the InoculationList structure.
- * @param current_date The current date.
+ * @param hashTable Pointer to the hashTable structure.
+ * @param user The user name to be removed.
  */
- void parse_command_d(char *input,hashTable *hash_table, InoculationList *inoculation_list, Date current_date, int language) {
-    char user[INPUT_BUFFER_SIZE], lot_id[21] = "";
-    int day, month, year,parsed = 0,count =0,user_found = 0,record_found = 0;  // Contador de inoculações apagadas
-    InoculationNode *current = inoculation_list->first, *prev = NULL, *temp;
+ void remove_user_ino_nodes(InoculationNode *current, InoculationList *inoculation_list, hashTable *hash_table, char *user, int language) {
+    int count = 0;
+    InoculationNode *prev, *temp;
 
-    current_date.is_d = 1;
-    
-    parsed = sscanf(input, "d \"%[^\"]\" %d-%d-%d %20s", user, &day, &month, &year, lot_id);
-    if (parsed==0) { 
-        parsed = sscanf(input, "d %200s %d-%d-%d %20s", user, &day, &month, &year, lot_id);
+    // Remove all inoculations of the user in the inoculation list
+    prev = NULL; // Initialize prev to NULL
+    while (current != NULL) {
+        if (strcmp(current->data.user, user) == 0) {
+            temp = current;
+            if (prev == NULL) {
+                inoculation_list->first = current->next;
+            } else {
+                prev->next = current->next;
+            }
+            current = current->next; // Advance current *before* freeing temp
+            free(temp->data.user);
+            free(temp);
+            count++;
+            continue;
+        } else {
+            prev = current;
+            current = current->next;
+        }
     }
-    
-      if (parsed == 1) {
 
-        // Remove all inoculations of the user on hash tablein(hashTable,user);
-        remove_user_in_hT(hash_table, user);
+    if (count == 0) {
+        if (language == 1)
+            printf("%s: utente inexistente\n", user);
+        else
+            printf("%s: no such user\n", user);
+    }
+    if (count > 0) {
+        printf("%d\n", count);
+    }
+    return;
+}
+/**
+ * @brief Remove a user from the inoNodes on a specific date.
+ *
+ * This function removes a user from the inoculation_list on a specific date by traversing the linked list in the bucket.
+ *
+ * @param hashTable Pointer to the hashTable structure.
+ * @param user The username to be removed.
+ * @param day The day of the inoculation.
+ * @param month The month of the inoculation.
+ * @param year The year of the inoculation.
+ */
+void remove_user_ino_nodes_date(InoculationNode *current, InoculationList *inoculation_list, hashTable *hash_table, char *user, int language,int day, int month, int year) {
+    int count = 0,record_found=0,user_found=0;
+    InoculationNode *prev, *temp;
 
-        // Remove all inoculations of the user in the inoculation list
-        while (current != NULL) {
-            if (strcmp(current->data.user, user) == 0) {
+    // Remove all inoculations of the user in the inoculation list
+    prev = NULL; // Initialize prev to NULL
+    while (current != NULL) {
+        if (strcmp(current->data.user, user) == 0) {
+            user_found = 1;
+            if (compare_dates(current->data.year, current->data.month, current->data.day, year, month, day) == 0) {
+                record_found = 1;
+
+                // Remove the inoculation from the hash table on the same date in ht
+               
+                // Remove the inoculation from the inoculation list
                 temp = current;
                 if (prev == NULL) {
                     inoculation_list->first = current->next;
@@ -914,43 +962,58 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                 current = current->next;
                 free(temp->data.user);
                 free(temp);
-                count++;  
-                continue;  
-            } 
-            prev = current;
-            current = current->next;
+                count++;
+                continue;
+            }
         }
-    
-        if (count == 0) {
-            if (language == 1)
-                printf("%s: utente inexistente\n", user);
-            else
-                printf("%s: no such user\n", user);
-        } 
-        if (count > 0) {
-            printf("%d\n", count);
-        }
-        return;
+        prev = current;
+        current = current->next;
     }
-    //remove all inos for the user on that specific date 4 because we get the name and the day,month and year
-    else if (parsed == 4) {
-        if (!is_valid_date(day, month, year,current_date)) {
-            if (language == 1)
-                printf("data inválida\n");
-            else
-                printf("invalid date\n");
-            return;
-        }
-        while (current != NULL) {
-            if (strcmp(current->data.user, user) == 0) {
-                user_found = 1;
-                if (compare_dates(current->data.year, current->data.month, current->data.day, year, month, day) == 0) {
-                    record_found = 1;
+    if (!user_found) {
+        if (language == 1)
+            printf("%s: utente inexistente\n", user);
+        else
+            printf("%s: no such user\n", user);
 
-                    // Remove the inoculation from the hash table on the same date in ht
-                    remove_user_in_hT_date(hash_table, user,day, month, year);
+    } else if (!record_found) {
+        printf("%d\n", count);
+    }
+    if (count > 0) {
+        printf("%d\n", count);
+    }
+    return;
+}
 
-                    // Remove the inoculation from the inoculation list
+
+/**
+ * @brief Remove a user from the inoculation list for a specific lot.
+ *
+ * This function removes a user from the inoculation list for a specific lot by traversing the linked list.
+ *
+ * @param current Pointer to the current InoculationNode in the list.
+ * @param inoculation_list Pointer to the InoculationList structure.
+ * @param hash_table Pointer to the hashTable structure.
+ * @param user The username to be removed.
+ * @param language The language for error messages (0 for English, 1 for Portuguese).
+ * @param day The day of the inoculation.
+ * @param month The month of the inoculation.
+ * @param year The year of the inoculation.
+ * @param lot_id The ID of the lot to be removed.
+ */
+void remove_user_ino_nodes_lot(InoculationNode *current, InoculationList *inoculation_list, hashTable *hash_table, char *user, int language,int day, int month, int year, char *lot_id) {
+    int count = 0,record_found=0,user_found=0;
+    InoculationNode *prev=NULL, *temp=NULL; 
+
+    // Remove all inoculations of the user in the inoculation list
+// Initialize prev to NULL
+           
+    while (current != NULL) {
+        if (strcmp(current->data.user, user) == 0) {
+            user_found = 1;
+            if (compare_dates(current->data.year, current->data.month, current->data.day, year, month, day) == 0) {
+                record_found = 1;
+
+                if (strcmp(current->data.lot_id, lot_id) == 0) {
                     temp = current;
                     if (prev == NULL) {
                         inoculation_list->first = current->next;
@@ -964,93 +1027,37 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
                     continue;
                 }
             }
-            prev = current;
-            current = current->next;
         }
-        if (!user_found) {
-            if (language == 1)
-                printf("%s: utente inexistente\n", user);
-            else
-                printf("%s: no such user\n", user);
-
-        } else if (!record_found) {
-            printf("%d\n", count);
-        }
-        if (count > 0) {
-            printf("%d\n", count);
-        }
-        return;
+        prev = current;
+        current = current->next;
     }
-    //remove inos for a specific user on a specific date for a specific lot
-    else if (parsed == 5) {
-        if (!is_valid_date(day, month, year,current_date)) {
-            
-            if (language == 1)
-                printf("data inválida\n");
-            else
-                printf("invalid date\n");
-            return;
-        }
-       
-        while (current != NULL) {
-            if (strcmp(current->data.user, user) == 0) {
-                user_found = 1;
-                if (compare_dates(current->data.year, current->data.month, current->data.day, year, month, day) == 0) {
-                    record_found = 1;
 
-                // Remove the inoculation from the hash table on the same date in ht for a specific lot
-                    remove_user_in_hT_lot(hash_table, user,lot_id);
-                   
-                    if (strcmp(current->data.lot_id, lot_id) == 0) {
-                        temp = current;
-                        if (prev == NULL) {
-                            inoculation_list->first = current->next;
-                        } else {
-                            prev->next = current->next;
-                        }
-                        current = current->next;
-                        free(temp->data.user);
-                        free(temp);
-                        count++;
-                        continue;
-                    }
-                }
-            }
-            prev = current;
-            current = current->next;
-        }
-    
-        if (!user_found) {
-            if (language == 1)
-                printf("%s: utente inexistente\n", user);
-            else
-                printf("%s: no such user\n", user);
-         
-        } else if (!record_found) {
-            if (language == 1)
-                printf("lote inválido\n");
-            else
-                printf("invalid date\n");
-            
-        } else if (count == 0) {
-            if (language == 1)
-                printf("%s: lote inexistente\n", lot_id);
-            else
-                printf("%s: no such batch\n", lot_id);
-        }
-        if (count > 0) {
-            printf("%d\n", count);
-        }
+    if (!user_found) {
+        if (language == 1)
+            printf("%s: utente inexistente\n", user);
+        else
+            printf("%s: no such user\n", user);
      
-        return;
-    }
-    
-    else
-     {
-        printf("Formato inválido de entrada.\n");
+    } else if (!record_found) {
+        if (language == 1)
+            printf("lote inválido\n");
+        else
+            printf("invalid date\n");
         
+    } else if (count == 0) {
+        if (language == 1)
+            printf("%s: lote inexistente\n", lot_id);
+        else
+            printf("%s: no such batch\n", lot_id);
     }
+    if (count > 0) {
+        printf("%d\n", count);
+    }
+ 
+    return; 
 }
+
+
 
 /**
  * @brief Remove a user from the hash table, its for command d but for the hash table elements
@@ -1150,7 +1157,76 @@ void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *l
     }
 }
 
- 
+
+/**
+ * @brief Parse and execute the command to delete inoculations.
+ *
+ * This function parses the input command to delete inoculations from the inoculation list.
+ * It can delete all inoculations of a user, all inoculations on a specific date, or a specific inoculation.
+ *
+ * @param input The input command containing the deletion details.
+ * @param inoculation_list Pointer to the InoculationList structure.
+ * @param current_date The current date.
+ */
+ void parse_command_d(char *input,hashTable *hash_table, InoculationList *inoculation_list, Date current_date, int language) {
+    char user[INPUT_BUFFER_SIZE], lot_id[21] = "";
+    int day, month, year,parsed = 0,count =0,user_found = 0,record_found = 0;  // Contador de inoculações apagadas
+    InoculationNode *current = inoculation_list->first, *prev = NULL, *temp;
+
+    current_date.is_d = 1;
+    
+    parsed = sscanf(input, "d \"%[^\"]\" %d-%d-%d %20s", user, &day, &month, &year, lot_id);
+    if (parsed==0) { 
+        parsed = sscanf(input, "d %200s %d-%d-%d %20s", user, &day, &month, &year, lot_id);
+    }
+    
+      if (parsed == 1) {
+        // Remove all inoculations of the user on hash tablein(hashTable,user);
+        remove_user_in_hT(hash_table, user);
+    
+        //remove the user from the inoculation nodes(all inos with the user name)
+        remove_user_ino_nodes(current,inoculation_list,hash_table,user,language);
+        return;
+
+    }
+    //remove all inos for the user on that specific date 4 because we get the name and the day,month and year
+    else if (parsed == 4) {
+        if (!is_valid_date(day, month, year,current_date)) {
+            if (language == 1)
+                printf("data inválida\n");
+            else
+                printf("invalid date\n");
+            return;
+        }
+
+        //remove all inoculation for a specific user on a specific date inside the hashtable
+        remove_user_in_hT_date(hash_table, user,day, month, year);
+
+         //remove all inoculation for a specific user on a specific date inside the inocualtion_list
+        remove_user_ino_nodes_date(current, inoculation_list, hash_table, user,language, day , month, year);
+        return;
+    }
+    //remove inos for a specific user on a specific date for a specific lot
+    else if (parsed == 5) {
+        if (!is_valid_date(day, month, year,current_date)) {
+            
+            if (language == 1)
+                printf("data inválida\n");
+            else
+                printf("invalid date\n");
+            return;
+        }
+                // Remove the inoculation from the hash table on the same date in ht for a specific lot
+        remove_user_in_hT_lot(hash_table, user,lot_id);
+
+        //remove inoculations for a specific user on a specific date and a specific lot
+        remove_user_ino_nodes_lot(current, inoculation_list, hash_table, user, language, day, month, year, lot_id);
+
+    
+    }
+ }
+
+
 /**
  * @brief List all inoculations for a specific user.
  *
