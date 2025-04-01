@@ -101,9 +101,9 @@ void initialize_inoculation(Inoculation* inoculation);
 void remove_user_in_hT(hashTable *hashTable, const char *user);
 void remove_user_in_hT_date(hashTable *hashTable, const char *user, int day, int month, int year);
 void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *lot_id);
-void remove_user_ino_nodes(InoculationNode *current,InoculationList *inoculation_list,hashTable *hash_table,char *user,int language);
-void remove_user_ino_nodes_date(InoculationNode *current, InoculationList *inoculation_list, hashTable *hash_table, char *user, int language,int day, int month, int year);
-void remove_user_ino_nodes_lot(InoculationNode *current, InoculationList *inoculation_list, hashTable *hash_table, char *user, int language,int day, int month, int year, char *lot_id);
+void remove_user_ino_nodes(InoculationNode *current,InoculationList *inoculation_list,char *user,int language);
+void remove_user_ino_nodes_date(InoculationNode *current, InoculationList *inoculation_list, char *user, int language,int day, int month, int year);
+void remove_user_ino_nodes_lot(InoculationNode *current, InoculationList *inoculation_list, char *user, int language,int day, int month, int year, char *lot_id);
 
 
 
@@ -891,7 +891,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
  * @param hashTable Pointer to the hashTable structure.
  * @param user The user name to be removed.
  */
- void remove_user_ino_nodes(InoculationNode *current, InoculationList *inoculation_list, hashTable *hash_table, char *user, int language) {
+ void remove_user_ino_nodes(InoculationNode *current, InoculationList *inoculation_list, char *user, int language) {
     int count = 0;
     InoculationNode *prev, *temp;
 
@@ -938,7 +938,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
  * @param month The month of the inoculation.
  * @param year The year of the inoculation.
  */
-void remove_user_ino_nodes_date(InoculationNode *current, InoculationList *inoculation_list, hashTable *hash_table, char *user, int language,int day, int month, int year) {
+void remove_user_ino_nodes_date(InoculationNode *current, InoculationList *inoculation_list, char *user, int language,int day, int month, int year) {
     int count = 0,record_found=0,user_found=0;
     InoculationNode *prev, *temp;
 
@@ -1000,7 +1000,7 @@ void remove_user_ino_nodes_date(InoculationNode *current, InoculationList *inocu
  * @param year The year of the inoculation.
  * @param lot_id The ID of the lot to be removed.
  */
-void remove_user_ino_nodes_lot(InoculationNode *current, InoculationList *inoculation_list, hashTable *hash_table, char *user, int language,int day, int month, int year, char *lot_id) {
+void remove_user_ino_nodes_lot(InoculationNode *current, InoculationList *inoculation_list, char *user, int language,int day, int month, int year, char *lot_id) {
     int count = 0,record_found=0,user_found=0;
     InoculationNode *prev=NULL, *temp=NULL; 
 
@@ -1170,8 +1170,8 @@ void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *l
  */
  void parse_command_d(char *input,hashTable *hash_table, InoculationList *inoculation_list, Date current_date, int language) {
     char user[INPUT_BUFFER_SIZE], lot_id[21] = "";
-    int day, month, year,parsed = 0,count =0,user_found = 0,record_found = 0;  // Contador de inoculações apagadas
-    InoculationNode *current = inoculation_list->first, *prev = NULL, *temp;
+    int day, month, year,parsed = 0;  // Contador de inoculações apagadas
+    InoculationNode *current = inoculation_list->first;
 
     current_date.is_d = 1;
     
@@ -1179,15 +1179,13 @@ void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *l
     if (parsed==0) { 
         parsed = sscanf(input, "d %200s %d-%d-%d %20s", user, &day, &month, &year, lot_id);
     }
-    
       if (parsed == 1) {
         // Remove all inoculations of the user on hash tablein(hashTable,user);
         remove_user_in_hT(hash_table, user);
     
         //remove the user from the inoculation nodes(all inos with the user name)
-        remove_user_ino_nodes(current,inoculation_list,hash_table,user,language);
+        remove_user_ino_nodes(current,inoculation_list,user,language);
         return;
-
     }
     //remove all inos for the user on that specific date 4 because we get the name and the day,month and year
     else if (parsed == 4) {
@@ -1203,7 +1201,7 @@ void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *l
         remove_user_in_hT_date(hash_table, user,day, month, year);
 
          //remove all inoculation for a specific user on a specific date inside the inocualtion_list
-        remove_user_ino_nodes_date(current, inoculation_list, hash_table, user,language, day , month, year);
+        remove_user_ino_nodes_date(current, inoculation_list, user,language, day , month, year);
         return;
     }
     //remove inos for a specific user on a specific date for a specific lot
@@ -1220,9 +1218,7 @@ void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *l
         remove_user_in_hT_lot(hash_table, user,lot_id);
 
         //remove inoculations for a specific user on a specific date and a specific lot
-        remove_user_ino_nodes_lot(current, inoculation_list, hash_table, user, language, day, month, year, lot_id);
-
-    
+        remove_user_ino_nodes_lot(current, inoculation_list, user, language, day, month, year, lot_id);
     }
  }
 
