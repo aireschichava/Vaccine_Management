@@ -1,0 +1,354 @@
+#include "vaccination.h"
+#include "structs.h"  // Include struct definitions
+#include "date.h"     // Include date-related functions
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+
+/**
+ * @brief Trim trailing spaces from a string.
+ *
+ * This function removes trailing spaces from a given string.
+ *
+ * @param str The string to be trimmed.
+ */
+ void trimTrailingSpaces(char *str) {
+    int len = strlen(str);
+    for(int i = len - 1; i >= 0; i--) {
+        if(str[i] == ' ') {
+            str[i] = '\0';
+        } else {
+            break;
+        }
+    }
+}
+
+
+/**
+ * @brief Validate the vaccine name.
+ *
+ * This function checks if the vaccine name is valid.
+ *
+ * @param name The vaccine name to be validated.
+ * @return 1 if the name is valid, 0 otherwise.
+ */
+int is_valid_name(const char *name) {
+    if (name == NULL) {
+        return 0;
+    }
+
+    size_t num_bytes = strlen(name);
+    if (num_bytes == 0 || num_bytes > 50) {
+        return 0;
+    }
+
+    if (strchr(name, '\n') || strchr(name, '\r') || strchr(name, '\t') || strchr(name, ' ')) {
+        return 0;
+    }
+
+    return 1;
+}
+
+
+/**
+ * @brief Validate the lot ID.
+ *
+ * This function checks if the lot ID consists only of hexadecimal characters and has a length of 20 characters.
+ *
+ * @param lot_id The lot ID to be validated.
+ * @return 1 if the lot ID is valid, 0 otherwise.
+ */
+ int is_valid_lot_id(const char *lot_id) {
+    if (!lot_id) {
+        return 0;
+    }
+    if (strlen(lot_id)>20) {
+        
+        return 0;
+    }
+    
+    for (int i = 0; lot_id[i]; i++) {
+        if (!(lot_id[i] >= '0' && lot_id[i] <= '9') &&
+            !(lot_id[i] >= 'A' && lot_id[i] <= 'F')) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+/**
+ * @brief Parses the 'c' command to add a new vaccine lot.
+ *
+ * This function parses the input command to add a new vaccine lot to the vaccine list.
+ * It validates the lot ID, date, vaccine name, and dose quantity before adding the lot.
+ *
+ * @param input The input string containing the lot details.
+ * @param vaccine_list Pointer to the VaccineList structure.
+ * @param current_date The current date.
+ * @param language The language code for error messages.
+ * @param len The length of the input string.
+ */
+ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date,int language,int len)
+ {  
+    char lot_id[len], vaccine_name[len];
+    int day, month, year, doses;
+    
+
+    if (vaccine_list->totalbatches >=1000) {
+        if (language == 1)
+            printf("demasiadas vacina\n");
+        else
+            printf("too many vaccines\n");
+        return;
+    }
+
+    // Parse input (simplified example)
+    sscanf(input, "c %s %d-%d-%d %d %[^\n]", lot_id, &day, &month, &year, &doses, vaccine_name);
+    
+    if (!is_valid_lot_id(lot_id)) {
+        if (language == 1)
+            printf("lote inválido\n");
+        else
+         printf("invalid batch\n");
+        return;
+        
+    }
+   
+    // Validate date and doses
+    if (!is_valid_date(day, month, year,current_date) ) {
+        invalid_date_message(language);
+        return;
+    }
+
+    if (!is_valid_name(vaccine_name))
+    {   if (language == 1)
+            printf("nome inválido\n");
+        else
+             printf("invalid name\n");
+        return;
+    }
+
+    if (!is_valid_dose(doses)) {
+        if (language == 1)
+            printf("quantidade inválida\n");
+        else
+        printf("invalid quantity\n");
+        return;
+    }
+
+    VaccineLot* newLot = (VaccineLot*)malloc(sizeof(VaccineLot));
+    if (newLot == NULL)
+    {   if (language == 1)
+            printf("sem memória\n");
+        else
+            printf("no memory\n");
+         return;
+    }
+ 
+    strcpy(newLot->name, vaccine_name);
+    trimTrailingSpaces(newLot->name);
+    strcpy(newLot->lot_id, lot_id);
+    newLot->day = day;
+    newLot->month = month;
+    newLot->year = year;
+    newLot->doses_available = doses;
+    newLot->doses_used = 0;
+
+    add_vaccine_lot(newLot, vaccine_list,language);
+
+}
+/**
+ * @brief Adds a new vaccine lot to the vaccine list.
+ *
+ * This function adds a new vaccine lot to the vaccine list. It checks for duplicate lot IDs
+ * and inserts the lot in the correct position based on expiry date and lot ID.
+ *
+ * @param lot Pointer to the VaccineLot structure to be added.
+ * @param list Pointer to the VaccineList structure.
+ * @param language The language code for error messages.
+ */
+void add_vaccine_lot(VaccineLot *lot, VaccineList *list, int language) {
+    if (lot == NULL) {
+        printf("ERROR: lot is NULL before inserting!\n");
+        return;
+    }
+
+    VaccineNode *current = list->first;
+    while (current != NULL) {
+        if (strcmp(current->data.lot_id, lot->lot_id) == 0) {
+            printf(language == 1 ? "número de lote duplicado\n" : "duplicate batch number\n");
+            free(lot);
+            return;
+        }
+        current = current->next;
+    }
+
+    VaccineNode *new_node = malloc(sizeof(VaccineNode));
+    if (new_node == NULL) {
+        printf(language == 1 ? "sem memória\n" : "no memory\n");
+        return;
+    }
+
+    new_node->data = *lot;
+    new_node->next = NULL;
+    new_node->lot = lot;
+
+    if (list->first == NULL) {
+        list->first = new_node;
+        list->last = new_node;
+    } else if (compare_lots(&new_node->data, &list->first->data) < 0) {
+        new_node->next = list->first;
+        list->first = new_node;
+    } else {
+        VaccineNode *prev = NULL;
+        current = list->first;
+        while (current != NULL && compare_lots(lot, &current->data) >= 0) {
+            prev = current;
+            current = current->next;
+        }
+        new_node->next = current;
+        prev->next = new_node;
+
+        if (current == NULL) {
+            list->last = new_node;
+        }
+    }
+
+    list->size++;
+    list->totalbatches++;
+    printf("%s\n", new_node->data.lot_id);
+}
+
+/**
+ * @brief Compares two vaccine lots.
+ *
+ * This function compares two vaccine lots by expiry date and lot ID.
+ *
+ * @param lot1 Pointer to the first VaccineLot structure.
+ * @param lot2 Pointer to the second VaccineLot structure.
+ * @return An integer less than, equal to, or greater than zero if lot1 is less than, equal to, or greater than lot2.
+ */
+int compare_lots(VaccineLot *lot1, VaccineLot *lot2) {
+    if (lot1 == NULL || lot2 == NULL) {
+        return 0;
+    }
+
+    int cmp = compare_dates(lot1->day, lot1->month, lot1->year, lot2->day, lot2->month, lot2->year);
+    if (cmp != 0) return cmp;
+    return strcmp(lot1->lot_id, lot2->lot_id);
+}
+
+/**
+ * @brief Find a vaccine lot by name.
+ *
+ * This function searches for a vaccine lot in the vaccine list by the given vaccine name.
+ *
+ * @param list Pointer to the VaccineList structure.
+ * @param name The name of the vaccine to be found.
+ * @return Pointer to the VaccineNode if found, NULL otherwise.
+ */
+ VaccineNode* find_vaccine_lot(VaccineList *list, const char *name) {
+    for (VaccineNode *current = list->first; current; current = current->next) {
+        if (strcmp(current->data.name, name) == 0 && current->data.doses_available > 0) {
+            return current;
+        }
+    }
+    return NULL;
+}
+
+/**
+ * @brief Finds a vaccine lot by its ID in the vaccine list.
+ *
+ * @param list Pointer to the VaccineList structure.
+ * @param lot_id The ID of the vaccine lot to find.
+ * @return Pointer to the VaccineNode containing the vaccine lot, or NULL if not found.
+ */
+VaccineNode* find_vaccine_lot_byId(VaccineList *list, const char *lot_id) {
+    for (VaccineNode *current = list->first; current; current = current->next) {
+        if (strcmp(current->data.lot_id, lot_id) == 0) {
+            return current;
+        }
+    }
+    return NULL;
+}
+
+/**
+ * @brief Initializes the vaccine list.
+ *
+ * @param list Pointer to the VaccineList structure to initialize.
+ */
+void initialize_vaccine_list(VaccineList *list) {
+    list->first = NULL;
+    list->last = NULL;
+    list->size = 0;
+    list->totalbatches = 0;
+    list->first_entry_order = NULL;
+    list->last_entry_order = NULL;
+}
+
+/**
+ * @brief List all vaccines or a specific vaccine.
+ *
+ * This function lists all vaccines in the vaccine list or a specific vaccine if provided in the input command.
+ * The vaccines are listed in chronological order of their expiry date and alphabetical order of their lot ID.
+ *
+ * @param input The input command containing the vaccine name (optional).
+ * @param vaccine_list Pointer to the VaccineList structure.
+ */
+ void parse_command_l(char* input, VaccineList *vaccine_list, int language) {
+    char vaccine_name[51];
+    int offset = 0;
+    VaccineNode *found;
+ 
+    // Verifica se o comando foi invocado sem argumentos
+    if (strlen(input) < 2) {
+        // Imprime todas as vacinas por ordem cronológica da validade do lote e alfabética do lote
+        VaccineNode *current = vaccine_list->first;
+        while (current != NULL) {
+            printf("%s %s %02d-%02d-%04d %d %d\n", current->data.name,
+                 current->data.lot_id, current->data.day, current->data.month, current->data.year, current->data.doses_available, current->data.doses_used);
+            current = current->next;
+        }
+        return;
+    }
+   // Processa os argumentos fornecidos
+    while (sscanf(input + offset + 1, " %50s", vaccine_name) == 1) {
+        offset += strlen(vaccine_name) + 1; // Move the offset 
+
+        found = vaccine_list->first;
+        int found_any = 0;
+
+        while (found != NULL) {  // Iterate over the list
+            if (strcmp(found->data.name, vaccine_name) == 0) {
+                printf("%s %s %02d-%02d-%04d %d %d\n", found->data.name, found->data.lot_id, 
+                    found->data.day, found->data.month, found->data.year, 
+                    found->data.doses_available, found->data.doses_used);
+                found_any = 1;
+            }
+            found = found->next;  // Move to the next node
+        }
+
+        if (!found_any) {
+            if (language == 1) {
+                printf("%s: vacina inexistente\n", vaccine_name);
+            } else {
+            printf("%s: no such vaccine\n", vaccine_name);
+        }
+    }
+
+}
+}
+
+/**
+ * @brief Validates the dose quantity.
+ *
+ * @param dose The dose value to validate.
+ * @return 1 if the dose is valid, 0 otherwise.
+ */
+int is_valid_dose(int dose) {
+    return dose > 0;
+}
+
+

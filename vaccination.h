@@ -1,0 +1,69 @@
+#ifndef VACCINATION_H
+#define VACCINATION_H
+
+#include "structs.h"
+#include "date.h"
+
+
+
+/**
+ * @brief Trim trailing spaces from a string.
+ *
+ * This function removes trailing spaces from a given string.
+ *
+ * @param str The string to be trimmed.
+ */
+
+void trimTrailingSpaces(char *str);
+
+/**
+ * @brief Validate the vaccine name.
+ */
+int is_valid_name(const char *name);
+
+/**
+ * @brief Parses the 'c' command to add a new vaccine lot.
+ */
+void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date, int language, int len);
+
+/**
+ * @brief Adds a new vaccine lot to the vaccine list.
+ */
+void add_vaccine_lot(VaccineLot *lot, VaccineList *list, int language);
+
+/**
+ * @brief Compares two vaccine lots.
+ */
+int compare_lots(VaccineLot *lot1, VaccineLot *lot2);
+
+/**
+ * @brief Finds a vaccine lot by its name in the vaccine list.
+ */
+VaccineNode* find_vaccine_lot(VaccineList *list, const char *name);
+
+/**
+ * @brief Finds a vaccine lot by its ID in the vaccine list.
+ */
+VaccineNode* find_vaccine_lot_byId(VaccineList *list, const char *lot_id);
+
+/**
+ * @brief Initializes the vaccine list.
+ */
+void initialize_vaccine_list(VaccineList *list);
+
+/**
+ * @brief Parses the 'l' command to list vaccine lots.
+ */
+void parse_command_l(char* input, VaccineList *vaccine_list, int language);
+
+// /**
+//  * @brief Orders vaccine lots by their entrance order.
+//  */
+// void by_order_entrance(VaccineList *list, VaccineLot lot);
+
+/**
+ * @brief Validates the dose quantity.
+ */
+int is_valid_dose(int dose);
+
+#endif
