@@ -43,6 +43,82 @@ void initialize_hashTable(hashTable *hashTable) {
         hashTable->table[i] = NULL;
     }
 }
+
+
+/**
+ * @brief Apply a vaccine to a user.
+ *
+ * This function applies a vaccine to a user by finding the best available lot and updating the inoculation list.
+ * It also checks if the user has already been vaccinated with the same vaccine on the same date.
+ *
+ * @param input The input command containing the user name and vaccine name.
+ * @param vaccine_list Pointer to the VaccineList structure.
+ * @param inoculation_list Pointer to the InoculationList structure.
+ * @param current_date The current date.
+ */
+ void parse_command_a(char* input, VaccineList *vaccine_list, 
+    InoculationList *inoculation_list, hashTable *hash_table, Date current_date, int language) {
+    char user[INPUT_BUFFER_SIZE] = {0};
+    char vaccine_name[51] = {0};
+    Inoculation ino = {0};
+    initialize_inoculation(&ino);
+    VaccineNode *best_lot = NULL;
+
+    // Parse input
+    if (sscanf(input, "a \"%[^\"]\" %50s", user, vaccine_name) != 2) {
+        sscanf(input, "a %s %s", user, vaccine_name);
+    }
+
+    // Find the best lot( closest to expiration date but not expired)
+    best_lot=find_best_lot(vaccine_list, vaccine_name, current_date);
+
+    if (best_lot == NULL)
+    {
+        printf(language == 1 ? "esgotado\n" : "no stock\n");
+        return;
+    }
+    if (hash_table != NULL && was_already_vaccinated(hash_table, user, vaccine_name, current_date))
+    {
+        printf(language == 1 ? "já vacinado\n" : "already vaccinated\n");
+        return;
+    }
+
+    best_lot->data.doses_available--;
+    best_lot->data.doses_used++;
+
+    // Create inoculation
+    ino.user = (char*)malloc(strlen(user) + 1);
+    if (ino.user == NULL)
+    {
+        printf(language == 1 ? "sem memória\n" : "No memory.\n");
+        return;
+    }
+    strcpy(ino.user, user);
+    strcpy(ino.lot_id, best_lot->data.lot_id);
+    ino.day = current_date.day;
+    ino.month = current_date.month;
+    ino.year = current_date.year;
+
+    InoculationNode *new_inoculation = malloc(sizeof(InoculationNode));
+    if (new_inoculation == NULL) {
+        printf(language == 1 ? "sem memória\n" : "No memory.\n");
+        free(ino.user);
+        return;
+    }
+
+    new_inoculation->data = ino;
+    new_inoculation->next = NULL;
+
+// Insert into inoculation list
+    insert_in_inoculation_list(inoculation_list, new_inoculation);
+
+    // Insert into hash table the nodes for better lookup
+    insert_hashTable(hash_table, new_inoculation ,vaccine_name);
+
+    printf("%s\n", best_lot->data.lot_id);
+}
+
+
 /**
  * @brief Find an inoculation by lot ID.
  *
@@ -103,6 +179,17 @@ void initialize_hashTable(hashTable *hashTable) {
     return 0; // User has not been vaccinated
 }
 
+void insert_in_inoculation_list(InoculationList *inoculation_list, InoculationNode *new_inoculation) {
+    // Insert into inoculation list
+    if (inoculation_list->first == NULL) {
+        inoculation_list->first = new_inoculation;
+        inoculation_list->last = new_inoculation;
+    } else {
+        inoculation_list->last->next = new_inoculation;
+        inoculation_list->last = new_inoculation;
+    }
+}
+
 /**
  * @brief Hash function for the username.
  *
@@ -122,7 +209,6 @@ unsigned long hash_username(const char *username) {
     return hash;
 }
 
-
 /**
  * @brief Insert a node into the hash table.
  *
@@ -134,14 +220,13 @@ unsigned long hash_username(const char *username) {
 void insert_hashTable(hashTable *hashTable, InoculationNode *value, char *vaccine_name) {
     
     if (!hashTable || !value) {
-        return; // Return failure if hashTable or value is NULL
+        return; 
     }
     int key = hash_username(value->data.user) % hashTable->capacity;
   
     //the hash tbale is a table of pointers of inoNode_hTable node so we need to allocate memory for each node
     inoNode_hTable *new_node =(inoNode_hTable *) malloc(sizeof(inoNode_hTable));//need to freeee
     
-    //each inNode_hTable node has a key and a value and a pointer to the next node
     new_node->key = key;
     new_node->value = value;
     strcpy(new_node->vaccine_name,vaccine_name);
@@ -188,32 +273,22 @@ InoculationNode* find_user_hashTable(hashTable *hashTable, const char *username)
 }
 
 
+
 /**
- * @brief Apply a vaccine to a user.
+ * @brief Finds the best available vaccine lot for a given vaccine name and date.
  *
- * This function applies a vaccine to a user by finding the best available lot and updating the inoculation list.
- * It also checks if the user has already been vaccinated with the same vaccine on the same date.
+ * This function iterates through the vaccine list to find the best lot that matches
+ * the given vaccine name, has available doses, and is not expired.
  *
- * @param input The input command containing the user name and vaccine name.
  * @param vaccine_list Pointer to the VaccineList structure.
- * @param inoculation_list Pointer to the InoculationList structure.
+ * @param vaccine_name The name of the vaccine to search for.
  * @param current_date The current date.
+ * @return Pointer to the best VaccineNode, or NULL if no suitable lot is found.
  */
- void parse_command_a(char* input, VaccineList *vaccine_list, 
-    InoculationList *inoculation_list, hashTable *hash_table, Date current_date, int language) {
-    char user[INPUT_BUFFER_SIZE] = {0};
-    char vaccine_name[51] = {0};
-    Inoculation ino = {0};
-    initialize_inoculation(&ino);
-
-    // Parse input
-    if (sscanf(input, "a \"%[^\"]\" %50s", user, vaccine_name) != 2) {
-        sscanf(input, "a %s %s", user, vaccine_name);
-    }
-
-    // Find the best lot
+VaccineNode* find_best_lot(VaccineList *vaccine_list, const char *vaccine_name, Date current_date) {
     VaccineNode *current = vaccine_list->first;
     VaccineNode *best_lot = NULL;
+
     while (current != NULL) {
         if (strcmp(current->data.name, vaccine_name) == 0 &&
             current->data.doses_available > 0 &&
@@ -222,67 +297,13 @@ InoculationNode* find_user_hashTable(hashTable *hashTable, const char *username)
             if (best_lot == NULL ||
                 compare_dates(current->data.day, current->data.month, current->data.year,
                               best_lot->data.day, best_lot->data.month, best_lot->data.year) < 0) {
-                                //here we compared the the lot that we are looping at the momemnt with the lot 
-                                //that we had selected as the best lot
-                                //incase we do'nt have a best lot yet, then the best lot is the current lot 
                 best_lot = current;
             }
         }
         current = current->next;
     }
 
-    // Handle no stock
-    if (best_lot == NULL) {
-        printf(language == 1 ? "esgotado\n" : "no stock\n");
-        return;
-    }
-
-    // Check if user is already vaccinated
-    if (hash_table != NULL && was_already_vaccinated(hash_table, user, vaccine_name, current_date)) {
-        printf(language == 1 ? "já vacinado\n" : "already vaccinated\n");
-        return;
-    }
-
-    // Update vaccine lot
-    best_lot->data.doses_available--;
-    best_lot->data.doses_used++;
-
-    // Create inoculation
-    ino.user = (char*)malloc(strlen(user) + 1);
-    if (ino.user == NULL) {
-        printf(language == 1 ? "sem memória\n" : "No memory.\n");
-        return;
-    }
-    strcpy(ino.user, user);
-    strcpy(ino.lot_id, best_lot->data.lot_id);
-    ino.day = current_date.day;
-    ino.month = current_date.month;
-    ino.year = current_date.year;
-
-    InoculationNode *new_inoculation = malloc(sizeof(InoculationNode));
-    if (new_inoculation == NULL) {
-        printf(language == 1 ? "sem memória\n" : "No memory.\n");
-        free(ino.user);
-        return;
-    }
-
-    new_inoculation->data = ino;
-    new_inoculation->next = NULL;
-
-    // Insert into inoculation list
-    if (inoculation_list->first == NULL) {
-        inoculation_list->first = new_inoculation;
-        inoculation_list->last = new_inoculation;
-    } else {
-        inoculation_list->last->next = new_inoculation;
-        inoculation_list->last = new_inoculation;
-    }
-
-    // Insert into hash table the nodes for better lookup
-    insert_hashTable(hash_table, new_inoculation ,vaccine_name);
-
-    // Print the lot ID
-    printf("%s\n", best_lot->data.lot_id);
+    return best_lot;
 }
 
 /**
@@ -297,56 +318,41 @@ InoculationNode* find_user_hashTable(hashTable *hashTable, const char *username)
  */
 void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char* lot_id, int language) {
     VaccineNode *current = list->first;
-    VaccineNode *previous = NULL, *to_remove = NULL;
+    VaccineNode *to_remove = NULL;
 
     if (current == NULL) {
-        if (language == 1)
-                printf("%s: lote inexistente\n", lot_id);
-            else
-                printf("%s: no such batch\n", lot_id);
-            return;
+             printf(language == 1 ? "%s: lote inexistente\n" : "%s: no such batch\n", lot_id);
+             return;
     }
 
     trimTrailingSpaces(current->data.lot_id);
     trimTrailingSpaces(lot_id);
 
-    if (find_inoculation(inoculation_list, lot_id) != NULL) {
+    if (find_inoculation(inoculation_list, lot_id) != NULL){
         to_remove = find_vaccine_lot_byId(list, lot_id);
         if (to_remove == NULL) {
-            if (language == 1)
-                printf("%s: lote inexistente\n", lot_id);
-            else
-                printf("%s: no such batch\n", lot_id);
+                       printf(language == 1 ? "%s: lote inexistente\n" : "%s: no such batch\n", lot_id);
             return;
         }
         printf("%d\n", to_remove->data.doses_used);
         to_remove->data.doses_available = 0;
         return;
     }
-    //removing the lot if it is not found in the inoculation list
-    while (current != NULL) {
-        if (strcmp(current->data.lot_id, lot_id) == 0) {
-            if (previous == NULL) {
-                list->first = current->next;
-            } else {
-                previous->next = current->next;
-            }
 
-            printf("%d\n", current->data.doses_used);  
-            free(current->lot); 
-            free(current);
-            list->totalbatches--;
-            return;
-        }
-        previous = current;
-        current = current->next;
-    }
-    if (language == 1)
-        printf("%s: lote inexistente\n", lot_id);
-    else
-        printf("%s: no such batch\n", lot_id);
+    //funtion to remove the lot from the list
+    remove_vaccine_lot(list, lot_id, language);
+    return;
 }
 
+/**
+ * @brief Remove a vaccine lot from the list.
+ *
+ * This function removes a vaccine lot from the list.
+ *
+ * @param list Pointer to the VaccineList structure.
+ * @param inoculation_list Pointer to the InoculationList structure.
+ * @param lot_id The ID of the lot to be removed.
+ */
 
 
 /**
@@ -384,14 +390,12 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
     }
 
     if (count == 0) {
-        if (language == 1)
-            printf("%s: utente inexistente\n", user);
-        else
-            printf("%s: no such user\n", user);
+        printf(language == 1 ? "%s: utente inexistente\n" : "%s: no such user\n", user);
     }
-    if (count > 0) {
+
+    if (count > 0)
         printf("%d\n", count);
-    }
+
     return;
 }
 /**
@@ -411,16 +415,13 @@ void remove_user_ino_nodes_date(InoculationNode *current,
     InoculationNode *prev, *temp;
 
     // Remove all inoculations of the user in the inoculation list
-    prev = NULL; // Initialize prev to NULL
+    prev = NULL; 
     while (current != NULL) {
         if (strcmp(current->data.user, user) == 0) {
             user_found = 1;
             if (compare_dates(current->data.year, current->data.month, 
                 current->data.day, year, month, day) == 0) {
                 record_found = 1;
-
-                // Remove the inoculation from the hash table on the same date in ht
-               
                 // Remove the inoculation from the inoculation list
                 temp = current;
                 if (prev == NULL) {
@@ -439,17 +440,12 @@ void remove_user_ino_nodes_date(InoculationNode *current,
         current = current->next;
     }
     if (!user_found) {
-        if (language == 1)
-            printf("%s: utente inexistente\n", user);
-        else
-            printf("%s: no such user\n", user);
+        printf(language == 1 ? "%s: utente inexistente\n" : "%s: no such user\n", user);
 
-    } else if (!record_found) {
+    } else if (!record_found || count > 0) {
         printf("%d\n", count);
     }
-    if (count > 0) {
-        printf("%d\n", count);
-    }
+ 
     return;
 }
 
@@ -475,8 +471,6 @@ void remove_user_ino_nodes_lot(InoculationNode *current, InoculationList *inocul
     InoculationNode *prev=NULL, *temp=NULL; 
 
     // Remove all inoculations of the user in the inoculation list
-// Initialize prev to NULL
-           
     while (current != NULL) {
         if (strcmp(current->data.user, user) == 0) {
             user_found = 1;
@@ -504,27 +498,15 @@ void remove_user_ino_nodes_lot(InoculationNode *current, InoculationList *inocul
     }
 
     if (!user_found) {
-        if (language == 1)
-            printf("%s: utente inexistente\n", user);
-        else
-            printf("%s: no such user\n", user);
-     
+        printf(language == 1 ? "%s: utente inexistente\n" : "%s: no such user\n", user);
     } else if (!record_found) {
-        if (language == 1)
-            printf("lote inválido\n");
-        else
-            printf("invalid date\n");
-        
+        printf(language == 1 ? "lote inválido\n" : "invalid date\n");
     } else if (count == 0) {
-        if (language == 1)
-            printf("%s: lote inexistente\n", lot_id);
-        else
-            printf("%s: no such batch\n", lot_id);
+        printf(language == 1 ? "%s: lote inexistente\n" : "%s: no such batch\n", lot_id);
     }
-    if (count > 0) {
+    if (count > 0) 
         printf("%d\n", count);
-    }
- 
+    
     return; 
 }
 
@@ -668,7 +650,6 @@ void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *l
             invalid_date_message(language);
             return;
         }
-
         //remove all inoculation for a specific user on a specific date inside the hashtable
         remove_user_in_hT_date(hash_table, user,day, month, year);
 
@@ -676,14 +657,13 @@ void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *l
         remove_user_ino_nodes_date(current, inoculation_list, user,language, day , month, year);
         return;
     }
-    //remove inos for a specific user on a specific date for a specific lot
     else if (parsed == 5) {
         if (!is_valid_date(day, month, year,current_date)) {
             
             invalid_date_message(language);
             return;
         }
-                // Remove the inoculation from the hash table on the same date in ht for a specific lot
+        // Remove the inoculation from the hash table on the same date in ht for a specific lot
         remove_user_in_hT_lot(hash_table, user,lot_id);
 
         //remove inoculations for a specific user on a specific date and a specific lot

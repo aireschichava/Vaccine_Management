@@ -17,9 +17,10 @@
  *        list available vaccines, apply vaccines to users, remove vaccine lots, delete inoculation records,
  *        list user inoculations, and update the current date. The program uses linked lists to store
  *        vaccine and inoculation data, and a hash table for efficient user inoculation lookups.
- * @author Aires Nélio Chichava
+ * @author Aires Nélio Chichava,IST 1111179
  * @date April 2, 2025
   */
+
 
 int main(int argc, char *argv[]) {
     char input[INPUT_BUFFER_SIZE];
@@ -41,7 +42,7 @@ int main(int argc, char *argv[]) {
     hashTable hash_table;
     initialize_hashTable(&hash_table);
 
-    // Process input commands
+
     while (fgets(input, INPUT_BUFFER_SIZE, stdin) != NULL) {
         size_t len = strlen(input);
         if (len > 0 && input[len - 1] == '\n') {
@@ -72,3 +73,47 @@ int main(int argc, char *argv[]) {
 
     return 0;
 }
+
+
+
+//MANUAL:
+        /*
+     * __q__ - termina o programa:
+     *     Formato de entrada: `q`
+     *     Formato de saída: NADA
+     * 
+     * __c__ - introduz no sistema um novo lote de uma vacina:
+     *     Formato de entrada: `c <lote> <dia>-<mes>-<ano> <número-de-doses> <nome-da-vacina>`
+     *     Formato de saída: `<lote>`. Insere as doses do lote da vacina indicada.
+     * 
+     * __l__ - lista os lotes das vacinas criadas:
+     *     Formato de entrada: `l [<nome-da-vacina> { <nome-da-vacina> } ]`
+     *     Formato de saída: Imprime informação de cada vacina com o formato
+     *      `<nome-da-vacina> <lote> <dia>-<mes>-<ano> <número-de-doses-disponíveis> <número-de-aplicações>`.
+     *     Imprime as vacinas por ordem cronológica da validade do lote e alfabética do lote para vacinas com a mesma validade.
+     *     Imprime todas as vacinas caso seja invocado sem argumentos.
+     *     Imprime as vacinas cujos nomes são indicados, separados por um espaço (` `), pela ordem que são indicados nos argumentos.
+     *     Lotes apagados (ver adiante) não são listados.
+     * 
+     * __a__ - aplica uma dose da vacina a um utente:
+     *     Formato de entrada: `a <nome-do-utente> <nome-da-vacina>`
+     *     Formato de saída: Imprime a designação do lote aplicado ao utente, devendo ser escolhido o lote com pelo menos uma dose disponível com validade mais antiga mas ainda válida face à data atual.
+     * 
+     * __r__ - retira a disponibilidade de uma vacina:
+     *     Formato de entrada: `r <lote>`
+     *     Formato de saída: `<número-de-doses-já-aplicadas>`. Apaga o lote da vacina indicado caso não tenham sido efetuadas inoculações do lote ou, caso tenha havido inoculações, o lote passa a indicar como sendo constituído pelo número de doses já inoculadas, não ficando doses disponíveis.
+     * 
+     * __d__ - apaga o registo de aplicações da vacina:
+     *     Formato de entrada: `d <nome-do-utente> [ <data-de-aplicação> [ <lote> ]]`
+     *     Formato de saída: `<número-de-aplicações-apagadas>`. Se o `<lote>` for omitido devem ser apagadas todas as aplicações de vacinas do utente para aquele dia. Se apenas for indicado o `<nome-do-utente>` devem ser apagadas todas as aplicações desse utente.
+     * 
+     * __u__ - lista as todas as aplicações ou as aplicações de um utente:
+     *     Formato de entrada: `u [<nome-do-utente>]`
+     *     Formato de saída: `<nome-do-utente> <lote> <dia>-<mes>-<ano>` por cada inoculação, por ordem cronológica de aplicação.
+     * 
+     * __t__ - avança o tempo simulado:
+     *     Formato de entrada: `t [<dia>-<mes>-<ano>]`
+     *     Formato de saída: `<dia>-<mes>-<ano>` da nova data ou data data atual se for omitido o argumento.
+     */
+
+

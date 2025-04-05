@@ -3,7 +3,6 @@
 
 #include "structs.h"
 #include "date.h" 
-#define INPUT_BUFFER_SIZE 102400
 
 
 /**
@@ -11,10 +10,25 @@
  */
 void parse_command_a(char* input, VaccineList *vaccine_list, InoculationList *inoculation_list, hashTable *hash_table, Date current_date, int language);
 
+
+/**
+ * @brief Finds the best available vaccine lot for a user.
+ * This function finds the best available vaccine lot for a user based on the current date and the lot's expiration date.
+ */
+VaccineNode* find_best_lot(VaccineList *vaccine_list, const char *vaccine_name, Date current_date);
+
+
 /**
  * @brief Checks if a user has already been vaccinated.
  */
 int was_already_vaccinated(hashTable *hashTable, char *user, char *vaccine_name, Date current_date);
+
+
+/**
+ * @brief inserts in inoculation list the ino.
+ */
+void insert_in_inoculation_list(InoculationList *list, InoculationNode *new_inoculation);
+
 
 /**
  * @brief Finds an inoculation by lot ID.
@@ -23,6 +37,8 @@ int was_already_vaccinated(hashTable *hashTable, char *user, char *vaccine_name,
  * @brief Parses the 'r' command to remove a vaccine lot.
  */
 void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char* lot_id, int language);
+
+
 
 /**
  * @brief Parses the 'd' command to delete inoculations.

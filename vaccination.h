@@ -31,6 +31,12 @@ void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date, 
  */
 void add_vaccine_lot(VaccineLot *lot, VaccineList *list, int language);
 
+
+/**
+ * @brief Updates the vaccine list with a new node.
+ */
+void update_vaccine_list(VaccineList *list, VaccineNode *new_node);
+
 /**
  * @brief Compares two vaccine lots.
  */
@@ -45,6 +51,21 @@ VaccineNode* find_vaccine_lot(VaccineList *list, const char *name);
  * @brief Finds a vaccine lot by its ID in the vaccine list.
  */
 VaccineNode* find_vaccine_lot_byId(VaccineList *list, const char *lot_id);
+
+
+//remove the lot from the list
+/**
+ * @brief Removes a vaccine lot from the list.
+ *
+ * This function removes a vaccine lot (used in Inoculation.c  in comand_r).
+ * If the lot is found in the inoculation list, it sets the doses available to 0.
+ *
+ * @param list Pointer to the VaccineList structure.
+ * @param inoculation_list Pointer to the InoculationList structure.
+ * @param lot_id The ID of the lot to be removed.
+ */
+void remove_vaccine_lot(VaccineList* list, char *lot_id, int language);
+
 
 /**
  * @brief Initializes the vaccine list.
@@ -65,5 +86,7 @@ void parse_command_l(char* input, VaccineList *vaccine_list, int language);
  * @brief Validates the dose quantity.
  */
 int is_valid_dose(int dose);
+
+
 
 #endif
