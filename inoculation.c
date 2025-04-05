@@ -369,7 +369,7 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
     InoculationNode *prev, *temp;
 
     // Remove all inoculations of the user in the inoculation list
-    prev = NULL; // Initialize prev to NULL
+    prev = NULL; 
     while (current != NULL) {
         if (strcmp(current->data.user, user) == 0) {
             temp = current;

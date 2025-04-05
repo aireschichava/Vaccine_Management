@@ -103,39 +103,11 @@ int is_valid_name(const char *name) {
     char lot_id[len], vaccine_name[len];
     int day, month, year, doses;
     
-
-    if (vaccine_list->totalbatches >=1000) {
-            printf(language == 1 ? "demasiadas vacina\n" : "too many vaccines\n");
-        return;
-    }
-
-    // Parse input (simplified example)
     sscanf(input, "c %s %d-%d-%d %d %[^\n]", lot_id, &day, &month, &year, &doses, vaccine_name);
     
-    if (!is_valid_lot_id(lot_id))
-    {
-             printf(language == 1 ? "lote inválido\n" : "invalid batch\n");
+    //validate the input
+    if (!validations_command_c(language, lot_id, vaccine_name, day, month, year, doses, current_date, vaccine_list))
         return;
-        
-    }
-    // Validate date and doses
-    if (!is_valid_date(day, month, year,current_date) )
-     {
-        invalid_date_message(language);
-        return;
-    }
-    // Check if the lot ID is valid
-    if (!is_valid_name(vaccine_name))
-    {   printf(language == 1 ? "nome inválido\n" :"invalid name\n");
-        return;
-    }
-    
-    // Check if the vaccine name is valid
-    if (!is_valid_dose(doses))
-     {
-        printf(language == 1 ? "quantidade inválida\n" :"invalid quantity\n");
-        return;
-    }
 
     VaccineLot* newLot = (VaccineLot*)malloc(sizeof(VaccineLot));
     if (newLot == NULL)
@@ -143,7 +115,7 @@ int is_valid_name(const char *name) {
         printf(language == 1 ? "sem memória\n": "no memory\n");
          return;
     }
- 
+   
     strcpy(newLot->name, vaccine_name);
     trimTrailingSpaces(newLot->name);
     strcpy(newLot->lot_id, lot_id);
@@ -155,6 +127,56 @@ int is_valid_name(const char *name) {
 
     //add the new lot to the vaccine list of vaccines
     add_vaccine_lot(newLot, vaccine_list,language);
+
+}
+
+/**
+ * @brief Validates the input for the 'c' command.
+ *
+ * This function checks if the lot ID, vaccine name, date, and doses are valid.
+ *
+ * @param language The language code for error messages.
+ * @param lot_id The lot ID to be validated.
+ * @param vaccine_name The vaccine name to be validated.
+ * @param day The day of the date to be validated.
+ * @param month The month of the date to be validated.
+ * @param year The year of the date to be validated.
+ * @param doses The dose quantity to be validated.
+ * @param current_date The current date for comparison.
+ * @param vaccine_list Pointer to the VaccineList structure.
+ */
+int validations_command_c(int language, char *lot_id, char *vaccine_name, int day, int month, int year, int doses, Date current_date, VaccineList *vaccine_list)
+{
+    if (vaccine_list->totalbatches >=1000) {
+        printf(language == 1 ? "demasiadas vacina\n" : "too many vaccines\n");
+    return 0;
+    }
+
+    if (!is_valid_lot_id(lot_id))
+    {
+        printf(language == 1 ? "lote inválido\n" : "invalid batch\n");
+        return 0;
+    }
+    // Validate date and doses
+    if (!is_valid_date(day, month, year,current_date) )
+     {
+        invalid_date_message(language);
+        return 0;
+    }
+    // Check if the lot ID is valid
+    if (!is_valid_name(vaccine_name))
+    {   printf(language == 1 ? "nome inválido\n" :"invalid name\n");
+        return 0;
+    }
+    
+    // Check if the vaccine name is valid
+    if (!is_valid_dose(doses))
+     {
+        printf(language == 1 ? "quantidade inválida\n" :"invalid quantity\n");
+        return 0;
+    }
+
+    return 1;
 
 }
 
@@ -369,7 +391,6 @@ void remove_vaccine_lot(VaccineList* list, char *lot_id, int language)
 
 
 }
-
 
 
 /**

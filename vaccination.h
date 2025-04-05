@@ -4,8 +4,6 @@
 #include "structs.h"
 #include "date.h"
 
-
-
 /**
  * @brief Trim trailing spaces from a string.
  *
@@ -26,11 +24,19 @@ int is_valid_name(const char *name);
  */
 void parse_command_c(char* input, VaccineList *vaccine_list, Date current_date, int language, int len);
 
+
+/**
+ * @brief Validates the input for the 'c' command.
+ *
+ * This function checks if the lot ID, vaccine name, date, and doses are valid.
+ */
+int validations_command_c(int language, char *lot_id, char *vaccine_name, int day, int month, int year, int doses, Date current_date, VaccineList *vaccine_list);
+
+
 /**
  * @brief Adds a new vaccine lot to the vaccine list.
  */
 void add_vaccine_lot(VaccineLot *lot, VaccineList *list, int language);
-
 
 /**
  * @brief Updates the vaccine list with a new node.
@@ -52,7 +58,6 @@ VaccineNode* find_vaccine_lot(VaccineList *list, const char *name);
  */
 VaccineNode* find_vaccine_lot_byId(VaccineList *list, const char *lot_id);
 
-
 //remove the lot from the list
 /**
  * @brief Removes a vaccine lot from the list.
@@ -65,7 +70,6 @@ VaccineNode* find_vaccine_lot_byId(VaccineList *list, const char *lot_id);
  * @param lot_id The ID of the lot to be removed.
  */
 void remove_vaccine_lot(VaccineList* list, char *lot_id, int language);
-
 
 /**
  * @brief Initializes the vaccine list.
