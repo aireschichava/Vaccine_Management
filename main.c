@@ -22,6 +22,41 @@
   */
 
 
+
+void parse_commands(char *input, VaccineList *vaccine_list, InoculationList *inoculation_list, hashTable *hash_table, Date current_date, int language)
+{  
+    while (fgets(input, INPUT_BUFFER_SIZE, stdin) != NULL) {
+
+        size_t len = strlen(input);
+        if (len > 0 && input[len - 1] == '\n') {
+            input[len - 1] = '\0';
+        }
+
+     
+        if (input[0] == 'c') {
+            parse_command_c(input, vaccine_list, current_date, language, len);
+        } else if (input[0] == 'l') {
+            parse_command_l(input, vaccine_list, language);
+        } else if (input[0] == 'a') {
+            parse_command_a(input, vaccine_list, inoculation_list, hash_table, current_date, language);
+        } else if (input[0] == 'r') {
+            parse_command_r(vaccine_list, inoculation_list, input + 2, language);
+        } else if (input[0] == 'd') {
+            parse_command_d(input, hash_table, inoculation_list, current_date, language);
+        } else if (input[0] == 'u') {
+            parse_command_u(input, inoculation_list, language);
+        } else if (input[0] == 't') {
+            parse_command_t(input, &current_date, language);
+        } else if (input[0] == 'q') {
+            free_memory(vaccine_list, inoculation_list, hash_table);
+            break;
+        }
+        continue;
+    }
+
+}
+
+
 int main(int argc, char *argv[]) {
     char input[INPUT_BUFFER_SIZE];
     int language = 0;
@@ -43,36 +78,28 @@ int main(int argc, char *argv[]) {
     initialize_hashTable(&hash_table);
 
 
-    while (fgets(input, INPUT_BUFFER_SIZE, stdin) != NULL) {
-        size_t len = strlen(input);
-        if (len > 0 && input[len - 1] == '\n') {
-            input[len - 1] = '\0';
-        }
-
-        if (input[0] == 'c') {
-            parse_command_c(input, &vaccine_list, current_date, language, len);
-        } else if (input[0] == 'l') {
-            parse_command_l(input, &vaccine_list, language);
-        } else if (input[0] == 'a') {
-            parse_command_a(input, &vaccine_list, &inoculation_list, &hash_table, current_date, language);
-        } else if (input[0] == 'r') {
-            parse_command_r(&vaccine_list, &inoculation_list, input + 2, language);
-        } else if (input[0] == 'd') {
-            parse_command_d(input, &hash_table, &inoculation_list, current_date, language);
-        } else if (input[0] == 'u') {
-            parse_command_u(input, &inoculation_list, language);
-        } else if (input[0] == 't') {
-            parse_command_t(input, &current_date, language);
-        } else if (input[0] == 'q') {
-            free_memory(&vaccine_list, &inoculation_list, &hash_table);
-            break;
-        } else 
-            continue;
-        
-    }
-
-    return 0;
+    parse_commands(input, &vaccine_list, &inoculation_list, &hash_table, current_date, language);    return 0;
 }
+
+
+    //  if (input[0] == 'c') {
+    //         parse_command_c(input, &vaccine_list, current_date, language, len);
+    //     } else if (input[0] == 'l') {
+    //         parse_command_l(input, &vaccine_list, language);
+    //     } else if (input[0] == 'a') {
+    //         parse_command_a(input, &vaccine_list, &inoculation_list, &hash_table, current_date, language);
+    //     } else if (input[0] == 'r') {
+    //         parse_command_r(&vaccine_list, &inoculation_list, input + 2, language);
+    //     } else if (input[0] == 'd') {
+    //         parse_command_d(input, &hash_table, &inoculation_list, current_date, language);
+    //     } else if (input[0] == 'u') {
+    //         parse_command_u(input, &inoculation_list, language);
+    //     } else if (input[0] == 't') {
+    //         parse_command_t(input, &current_date, language);
+    //     } else if (input[0] == 'q') {
+    //         free_memory(&vaccine_list, &inoculation_list, &hash_table);
+    //         break;
+    //     } else 
 
 
 

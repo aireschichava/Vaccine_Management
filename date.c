@@ -14,8 +14,6 @@ void initialize_date(Date *date) {
 }
 
 
-
-
 /**
  * @brief Prints an invalid date message in the specified language.
  *
@@ -28,6 +26,8 @@ void invalid_date_message(int language) {
         printf("invalid date\n");
     }
     return;
+
+
 }
 
 /**
