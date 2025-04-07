@@ -74,7 +74,6 @@ void parse_commands(char* input, VaccineList* vaccine_list,
 		if (len > 0 && input[len - 1] == '\n') {
 			input[len - 1] = '\0';
 		}
-
 		if (input[0] == 'c') {
 			parse_command_c(input, vaccine_list, current_date, language, len);
 		} else if (input[0] == 'l') {
