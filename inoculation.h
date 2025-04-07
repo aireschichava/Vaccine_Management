@@ -50,6 +50,24 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
 void parse_command_d(char *input, hashTable *hashTable, InoculationList *inoculation_list, Date current_date, int language);
 
 /**
+ * @brief Handles the removal of inoculations for a user.
+ * This function removes all inoculations for a user from the hash table and the inoculation list.
+ */
+void handle_remove_all(char *user, hashTable *hash_table, InoculationNode *current, InoculationList *list, int lang);
+
+/**
+ * @brief Handles the removal of inoculations for a user on a specific date.
+ * This function removes all inoculations for a user on a specific date from the hash table and the inoculation list.
+ */
+void handle_remove_by_date(char *user, int day, int month, int year, hashTable *hash_table, InoculationNode *current, InoculationList *list, int lang, Date current_date);
+
+/**
+ * @brief Handles the removal of inoculations for a user on a specific date and lot.
+ * This function removes all inoculations for a user on a specific date and lot from the hash table and the inoculation list.
+ */
+void handle_remove_by_date_and_lot(char *user, int day, int month, int year, char *lot_id, hashTable *hash_table, InoculationNode *current, InoculationList *list, int lang, Date current_date);
+
+/**
  * @brief Parses the 'u' command to list user inoculations.
  */
 void parse_command_u(char* input, InoculationList* list, int language);
@@ -140,7 +158,11 @@ void remove_user_ino_nodes_date(InoculationNode *current, InoculationList *inocu
  */
 void remove_user_ino_nodes_lot(InoculationNode *current, InoculationList *inoculation_list, char *user, int language, int day, int month, int year, char *lot_id);
 
-//print the messages afters serching for the user(commamd r helper)
+/**
+ * @brief Prints messages based on the outcome of an operation.
+ * This function prints appropriate messages based on whether the user was found,
+ * whether a record was found, and the number of records processed.
+ */
 void print_record_messages(int user_found,int record_found, int count, int language, char * user);
 
 #endif

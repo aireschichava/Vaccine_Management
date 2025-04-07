@@ -686,6 +686,7 @@ void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *l
 }
 
 
+
 /**
  * @brief Parse and execute the command to delete inoculations.
  *
@@ -696,59 +697,107 @@ void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *l
  * @param inoculation_list Pointer to the InoculationList structure.
  * @param current_date The current date.
  */
- void parse_command_d(char *input,hashTable *hash_table, InoculationList *inoculation_list,
-     Date current_date, int language)
-{
+
+void parse_command_d(char *input, hashTable *hash_table, InoculationList *inoculation_list,
+                     Date current_date, int language) {
     char user[INPUT_BUFFER_SIZE], lot_id[21] = "";
-    int day, month, year,parsed = 0;  // Contador de inoculações apagadas
+    int day, month, year, parsed = 0;
     InoculationNode *current = inoculation_list->first;
 
     current_date.is_d = 1;
-    
+
+    // Parse the input
     parsed = sscanf(input, "d \"%[^\"]\" %d-%d-%d %20s", user, &day, &month, &year, lot_id);
-    if (parsed==0)
-    { 
+    if (parsed == 0) {
         parsed = sscanf(input, "d %200s %d-%d-%d %20s", user, &day, &month, &year, lot_id);
     }
-      if (parsed == 1) {
-        // Remove all inoculations of the user on hash tablein(hashTable,user);
-        remove_user_in_hT(hash_table, user);
-    
-        //remove the user from the inoculation nodes(all inos with the user name)
-        remove_user_ino_nodes(current,inoculation_list,user,language);
-        return;
-    }
-    //remove all inos for the user on that specific date 4 because we get the name and the day,month and year
+
+    // Handle each case based on the parsed input
+    if (parsed == 1) 
+    {
+        handle_remove_all(user, hash_table, current, inoculation_list, language);
+    } 
     else if (parsed == 4)
     {
-        if (!is_valid_date(day, month, year,current_date)) 
-        {
-            
-            invalid_date_message(language);
-            return;
-        }
-        //remove all inoculation for a specific user on a specific date inside the hashtable
-        remove_user_in_hT_date(hash_table, user,day, month, year);
-
-         //remove all inoculation for a specific user on a specific date inside the inocualtion_list
-        remove_user_ino_nodes_date(current, inoculation_list, user,language, day , month, year);
-        return;
-    }
+        handle_remove_by_date(user, day, month, year, hash_table, current, inoculation_list, language, current_date);
+    } 
     else if (parsed == 5)
     {
-        if (!is_valid_date(day, month, year,current_date))
-        {
-            
-            invalid_date_message(language);
-            return;
-        }
-        // Remove the inoculation from the hash table on the same date in ht for a specific lot
-        remove_user_in_hT_lot(hash_table, user,lot_id);
-
-        //remove inoculations for a specific user on a specific date and a specific lot
-        remove_user_ino_nodes_lot(current, inoculation_list, user, language, day, month, year, lot_id);
+        handle_remove_by_date_and_lot(user, day, month, year, lot_id, hash_table, current, inoculation_list, language, current_date);
     }
- }
+}
+
+ /**
+ * @brief Handles the removal of all inoculations for a user.
+ *
+ * @param user The username to remove.
+ * @param hash_table Pointer to the hash table.
+ * @param current Pointer to the first node in the inoculation list.
+ * @param list Pointer to the inoculation list.
+ * @param lang The language for error messages (0 for English, 1 for Portuguese).
+ */
+void handle_remove_all(char *user, hashTable *hash_table, InoculationNode *current, InoculationList *list, int lang) {
+    // Remove all inoculations of the user from the hash table
+    remove_user_in_hT(hash_table, user);
+
+    // Remove all inoculations of the user from the inoculation list
+    remove_user_ino_nodes(current, list, user, lang);
+}
+
+/**
+ * @brief Handles the removal of inoculations for a user on a specific date.
+ *
+ * @param user The username to remove.
+ * @param day The day of the inoculation.
+ * @param month The month of the inoculation.
+ * @param year The year of the inoculation.
+ * @param hash_table Pointer to the hash table.
+ * @param current Pointer to the first node in the inoculation list.
+ * @param list Pointer to the inoculation list.
+ * @param lang The language for error messages (0 for English, 1 for Portuguese).
+ * @param current_date The current date.
+ */
+void handle_remove_by_date(char *user, int day, int month, int year, hashTable *hash_table, InoculationNode *current, InoculationList *list, int lang, Date current_date) {
+    // Validate the date
+    if (!is_valid_date(day, month, year, current_date)) {
+        invalid_date_message(lang);
+        return;
+    }
+
+    // Remove all inoculations for the user on the specific date from the hash table
+    remove_user_in_hT_date(hash_table, user, day, month, year);
+
+    // Remove all inoculations for the user on the specific date from the inoculation list
+    remove_user_ino_nodes_date(current, list, user, lang, day, month, year);
+}
+
+/**
+ * @brief Handles the removal of inoculations for a user on a specific date and lot.
+ *
+ * @param user The username to remove.
+ * @param day The day of the inoculation.
+ * @param month The month of the inoculation.
+ * @param year The year of the inoculation.
+ * @param lot_id The lot ID to remove.
+ * @param hash_table Pointer to the hash table.
+ * @param current Pointer to the first node in the inoculation list.
+ * @param list Pointer to the inoculation list.
+ * @param lang The language for error messages (0 for English, 1 for Portuguese).
+ * @param current_date The current date.
+ */
+void handle_remove_by_date_and_lot(char *user, int day, int month, int year, char *lot_id, hashTable *hash_table, InoculationNode *current, InoculationList *list, int lang, Date current_date) {
+    // Validate the date
+    if (!is_valid_date(day, month, year, current_date)) {
+        invalid_date_message(lang);
+        return;
+    }
+
+    // Remove the inoculation from the hash table for the specific date and lot
+    remove_user_in_hT_lot(hash_table, user, lot_id);
+
+    // Remove inoculations for the user on the specific date and lot from the inoculation list
+    remove_user_ino_nodes_lot(current, list, user, lang, day, month, year, lot_id);
+}
 
 
 /**
