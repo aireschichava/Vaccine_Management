@@ -23,6 +23,12 @@ VaccineNode* find_best_lot(VaccineList *vaccine_list, const char *vaccine_name, 
  */
 int was_already_vaccinated(hashTable *hashTable, char *user, char *vaccine_name, Date current_date);
 
+/**
+ * @brief Creates a new inoculation node.
+ * This function creates a new inoculation node with the given user, lot ID, and date.
+
+ */
+InoculationNode* create_inoculation_node(const char *user, VaccineNode *best_lot, Date current_date, int language);
 
 /**
  * @brief inserts in inoculation list the ino.
@@ -38,8 +44,6 @@ void insert_in_inoculation_list(InoculationList *list, InoculationNode *new_inoc
  */
 void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char* lot_id, int language);
 
-
-
 /**
  * @brief Parses the 'd' command to delete inoculations.
  */
@@ -49,6 +53,21 @@ void parse_command_d(char *input, hashTable *hashTable, InoculationList *inocula
  * @brief Parses the 'u' command to list user inoculations.
  */
 void parse_command_u(char* input, InoculationList* list, int language);
+
+/**
+ * @brief Prints the inoculation list.(command u helper)
+ */
+void print_all_inoculations(InoculationList *list);
+
+/**
+ * @brief Prints the inoculation list for a specific user. (command u helper)
+ */
+void print_user_inoculations(InoculationList *list, const char *name, int language);
+
+/**
+ * @brief Prints the removal status of a user.
+ */
+void print_removal_status(int user_found, int record_found, int count, const char *user, const char *lot_id, int language);
 
 /**
  * @brief Hash function for the username.
@@ -61,22 +80,24 @@ unsigned long hash_username(const char *username);
 void insert_hashTable(hashTable *hashTable, InoculationNode *value, char *vaccine_name);
 
 
-void initialize_hashTable(hashTable *hashTable);
 /**
  * @brief Initializes the hash table.
  */
+
+void initialize_hashTable(hashTable *hashTable);
 
 
 /**
  * @brief Initializes an inoculation record.
  */
+ 
+void initialize_inoculation(Inoculation* inoculation);
 
  /**
  * @brief Initializes the inoculation list.
  */
 void initialize_inoculation_list(InoculationList *list);
 
-void initialize_inoculation(Inoculation* inoculation);
 
 /**
  * @brief Initializes the vaccine list.
@@ -103,6 +124,11 @@ void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *l
  * @brief Removes a user from the inoculation list.
  */
 void remove_user_ino_nodes(InoculationNode *current, InoculationList *inoculation_list, char *user, int language);
+
+/**
+ * @brief Removes the current node from the inoculation list.
+ */
+void remove_current_node(InoculationList *inoculation_list, InoculationNode **current, InoculationNode **prev);
 
 /**
  * @brief Removes a user from the inoculation list on a specific date.

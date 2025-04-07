@@ -81,10 +81,18 @@ void initialize_vaccine_list(VaccineList *list);
  */
 void parse_command_l(char* input, VaccineList *vaccine_list, int language);
 
-// /**
-//  * @brief Orders vaccine lots by their entrance order.
-//  */
-// void by_order_entrance(VaccineList *list, VaccineLot lot);
+/**
+ * @brief Prints all vaccines in the vaccine list.
+ */
+ void print_all_vaccines(VaccineList *vaccine_list);
+
+ /**
+ * @brief Processes the arguments and prints vaccine details.
+ */
+ void print_listed_vaccines(const char *input, VaccineList *vaccine_list, int language);
+
+
+ void print_vaccine_details(VaccineNode *found);
 
 /**
  * @brief Validates the dose quantity.
