@@ -62,7 +62,7 @@ void print_all_inoculations(InoculationList *list);
 /**
  * @brief Prints the inoculation list for a specific user. (command u helper)
  */
-void print_user_inoculations(InoculationList *list, const char *name, int language);
+void print_user_inoculations(InoculationList *list, char *name, int language);
 
 /**
  * @brief Prints the removal status of a user.
@@ -139,5 +139,8 @@ void remove_user_ino_nodes_date(InoculationNode *current, InoculationList *inocu
  * @brief Removes a user from the inoculation list for a specific lot.
  */
 void remove_user_ino_nodes_lot(InoculationNode *current, InoculationList *inoculation_list, char *user, int language, int day, int month, int year, char *lot_id);
+
+//print the messages afters serching for the user(commamd r helper)
+void print_record_messages(int user_found,int record_found, int count, int language, char * user);
 
 #endif

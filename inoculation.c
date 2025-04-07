@@ -393,17 +393,18 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
  void remove_user_ino_nodes(InoculationNode *current, 
             InoculationList *inoculation_list, char *user, int language)
 {
-    int count = 0;
+    int count = 0,record_found=0, user_found=0;
     InoculationNode *prev;
 
     // Remove all inoculations of the user in the inoculation list
     prev = NULL; 
     while (current != NULL) {
         if (strcmp(current->data.user, user) == 0)
-        {
+        {   
 
             remove_current_node(inoculation_list,  &current, &prev);
             count++;
+
             continue;
         } else
         {
@@ -411,12 +412,9 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list, char*
             current = current->next;
         }
     }
+    record_found=user_found=count;
 
-    if (count == 0) {
-        printf(language == 1 ? "%s: utente inexistente\n" : "%s: no such user\n", user);
-    }
-    if (count > 0)
-        printf("%d\n", count);
+    print_record_messages(user_found,record_found, count, language, user);
 
    return;
 }
@@ -457,17 +455,10 @@ void remove_user_ino_nodes_date(InoculationNode *current,
         prev = current;
         current = current->next;
     }
-    if (!user_found)
-    {
-        printf(language == 1 ? "%s: utente inexistente\n" : "%s: no such user\n", user);
+    print_record_messages(user_found,record_found, count, language, user);
 
-    } else if (!record_found || count > 0)
-    {
-        printf("%d\n", count);
-    }
     return;
 }
-
 
 /**
  * @brief Remove a user from the inoculation list for a specific lot.
@@ -815,11 +806,11 @@ void remove_user_in_hT_lot(hashTable *hashTable, const char *user, const char *l
  * @param name The name of the user.
  * @param language The language for error messages (0 for English, 1 for Portuguese).
  */
-void print_user_inoculations(InoculationList *list, const char *name, int language)
-{
+void print_user_inoculations(InoculationList *list, char *name, int language)
+{int record_found, user_found, count=0;
     InoculationNode *current = list->first;
-    int count = 0;
-
+   //char * user=name;
+    
     while (current != NULL)
     {
         if (strcmp(current->data.user, name) == 0)
@@ -830,12 +821,36 @@ void print_user_inoculations(InoculationList *list, const char *name, int langua
         }
         current = current->next;
     }
+    user_found=count;
+    record_found=1;
+    count=0; //we set it to 1 ando count to 0 because we dont want to trigger 
+    // the printf(count) used in other functions inside the funtion
+    //print_record_messages;
+    print_record_messages(user_found,record_found, count, language, name);
+    return;
+}
 
-    if (count == 0)
+/**
+ * @brief Prints messages based on the outcome of an operation.
+ *
+ * This function prints appropriate messages based on whether the user was found,
+ * whether a record was found, and the number of records processed.
+ *
+ * @param user_found Indicates if the user was found (1 if found, 0 otherwise).
+ * @param record_found Indicates if a matching record was found (1 if found, 0 otherwise).
+ * @param count The number of records processed (e.g., removed or listed).
+ * @param language The language for error messages (0 for English, 1 for Portuguese).
+ * @param user The username involved in the operation.
+ */
+
+void print_record_messages(int user_found,int record_found, int count, int language, char * user)
+{
+    if (!user_found)
     {
-        if (language == 1)
-            printf("%s: utente inexistente\n", name);
-        else
-            printf("%s: no such user\n", name);
+        printf(language == 1 ? "%s: utente inexistente\n" : "%s: no such user\n", user);
+
+    } else if (!record_found || count > 0)
+    {  
+        printf("%d\n", count);
     }
 }
