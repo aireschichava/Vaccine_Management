@@ -101,4 +101,11 @@ void print_vaccine_details(VaccineNode* found);
  */
 int is_valid_dose(int dose);
 
+
+void parse_command_v(char* input, VaccineList* vaccine_list, int language, Date current_date);
+
+int starts_with_lowercase(const char* name);
+
+
+
 #endif

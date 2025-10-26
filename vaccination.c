@@ -16,6 +16,17 @@
  * @date April 1, 2025
  */
 
+
+ int starts_with_lowercase(const char* name) {
+    if (name == NULL || name[0] == '\0') {
+        return 0; // Invalid or empty name
+    }
+
+    return (name[0] >= 'a' && name[0] <= 'z');
+}
+
+
+
 /**
  * @brief Trim trailing spaces from a string.
  *
@@ -183,6 +194,11 @@ int validations_command_c(int language, char* lot_id, char* vaccine_name,
 	// Check if the vaccine name is valid
 	if (!is_valid_dose(doses)) {
 		printf(language == 1 ? "quantidade inválida\n" : "invalid quantity\n");
+		return 0;
+	}
+
+	if(starts_with_lowercase(vaccine_name)) { 
+		printf("vaccine name should cannot begin with a lowercase letter\n");
 		return 0;
 	}
 
@@ -505,3 +521,39 @@ void print_vaccine_details(VaccineNode* found) {
 		   found->data.day, found->data.month, found->data.year,
 		   found->data.doses_available, found->data.doses_used);
 }
+
+
+
+void parse_command_v(char* input, VaccineList* vaccine_list, int language, Date current_date) {
+    char lot_id[21] = "";
+    int day, month, year;
+    VaccineNode* lot = NULL;
+
+    // Parse the input command
+    if (sscanf(input, "v %20s %d-%d-%d", lot_id, &day, &month, &year) != 4) {
+        return;
+    }
+
+    // Validate the date
+    if (!is_valid_date(day, month, year, current_date)) {
+        invalid_date_message(language);
+        return;
+    }
+
+    // Find the vaccine lot by ID
+    lot = find_vaccine_lot_byId(vaccine_list, lot_id);
+    if (lot == NULL) {
+        printf(language == 1 ? "%s: lote inexistente\n" : "%s: no such batch\n", lot_id);
+        return;
+    }
+
+    // Update the expiry date of the lot
+    lot->data.day = day;
+    lot->data.month = month;
+    lot->data.year = year;
+
+    printf(language == 1 ? "data de validade atualizada\n" : "expiry date updated\n");
+}
+
+
+

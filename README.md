@@ -1,95 +1,66 @@
-# iaed25 - project 
 
+# Sistema de Gestão de Vacinas
+> **Nota:** Este projeto foi desenvolvido como trabalho académico para a disciplina de *Algoritmos e Estruturas de Dados (IAED)* no Instituto Superior Técnico, Universidade de Lisboa.
 
-Este repositório git pertence a ist1111179 e destina-se ao project de iaed25.
+Este projeto é um sistema de gestão de vacinas em C, desenvolvido individualmente para a disciplina de IAED. Permite gerir lotes de vacinas, inoculações de utentes e simular o avanço do tempo, cumprindo requisitos rigorosos de memória e entrada/saída.
 
+## Funcionalidades
+- Registo e gestão de lotes de vacinas
+- Aplicação de doses a utentes
+- Listagem, remoção e consulta de vacinas e inoculações
+- Simulação do avanço do tempo
+- Mensagens de erro em português e inglês (argumento `pt`)
 
-O enunciado do projecto está disponível em [enunciado.md](enunciado.md).
+## Tecnologias
+- C (GCC recomendado)
+- Makefile (para testes automáticos)
 
+## Como começar
+1. Compile o projeto com:
+   ```sh
+   gcc -O3 -Wall -Wextra -Werror -Wno-unused-result -o proj *.c
+   ```
+2. (Opcional) Descompacte os testes públicos:
+   ```sh
+   unzip public-tests.zip
+   cd public-tests
+   ```
+3. Execute todos os testes com:
+   ```sh
+   make
+   ```
+   O Makefile irá compilar, correr e comparar os outputs, mostrando quais passaram ou falharam.
 
-Os alunos devem submeter aqui a sua solução para o project que será avaliada automaticamente.
+## Utilização
+- Execute o programa:
+  ```sh
+  ./proj < test.in > test.myout
+  diff test.myout test.out
+  ```
+- Para mensagens de erro em português:
+  ```sh
+  ./proj pt < test.in > test.myout
+  ```
 
+## Estrutura do Projeto
+- `.c` e `.h` — Lógica principal e estruturas de dados
+- `public-tests/` — Casos de teste públicos e Makefile para testes automáticos
+- `debugging.md` — Dicas de depuração
+- `guidelines.md` — Boas práticas de programação
 
-O resultado da avaliação do projecto ficará disponível no [README](https://gitlab.rnl.tecnico.ulisboa.pt/iaed/iaed25/feedback/project/ist1111179/-/tree/master/README.md) do repositório de feedback após cada submissão de código.
+## Notas
+- Não utilize variáveis globais, `goto`, `extern` ou `qsort`
+- Apenas bibliotecas padrão: `stdio.h`, `stdlib.h`, 
 
+## Testes
+- Passou todos os testes públicos
+- Passou todos os testes privados
 
-## Data de entrega: 01 de abril 2024, às 19h59
+## Autor
+- Aires Nélio Chichava
 
+## Licença
+Este projeto destina-se apenas a fins educativos.
 
-O desempenho global dos alunos no project pode ser consultado no [_dashboard_](https://gitlab.rnl.tecnico.ulisboa.pt/iaed/iaed25/iaed25/-/tree/master/dashboard/projects/project.md) do projecto, presente no repositório global de iaed25.
-
-
-Informações detalhadas sobre depuração de programas estão disponíveis em [debugging.md](debugging.md).
-
-
-Outras guidelines podem ser encontradas em [guidelines.md](guidelines.md).
-
-
-
-- **Notas importantes:**
-
-
-  - [+Os alunos têm de esperar 10 minuto(s) entre submissões+]. Desta forma, têm de esperar 10 minuto(s) para resubmeter um novo programa. Caso contrário a submissão do aluno não será avaliada.
-
-
-  - [-Os alunos não podem alterar o ficheiro .gitlab-ci.yml presente no repositorio. A alteração deste ficheiro fará com que o aluno fique sem acesso a este repositório, não existirão excepções. Desta forma o aluno será avaliado com 0 valores nesta componente de avaliação-]
-
-
-
-- Processo de compilação usando o gcc (versão 12.3.0) :
-
-
-```
-gcc -O3 -Wall -Wextra -Werror -Wno-unused-result -o proj *.c
-```
-
-- Após compilar o seu projeto, para correr os testes públicos, deve descompactar e entrar na directoria dos testes:
-
-
-```
-unzip public-tests.zip
-```
-
-
-
-
-```
-cd public-tests
-```
-
-
-- Para correr todos os testes públicos através da Makefile disponibilizada, deve correr o seguinte comando dentro da directoria public-tests:
-
-
-```
-make
-```
-
-
-- Resultados de avaliação mais comuns para cada teste de avaliação:
-
-
-  - _Accepted_ : O resultado do programa é igual ao esperado.
-
-
-  - _Wrong Answer_ : O resultado do programa é diferente do esperado.
-
-
-  - _Presentation Error_ : O resultado do programa difere do esperado em espaços em branco ou linhas em branco.
-
-
-  - _Compile Time Error_ : Ocorreu um erro de compilação durante a compilação do programa.
-
-
-  - _Time Limit Exceeded_ : O tempo de execução do programa programa excedeu o tempo permitido.
-
-
-  - _Memory Limit Exceeded_ : A memória de execução do programa excedeu a memória permitida.
-
-
-  - _Output Limit Exceeded_ : O output de execução do programa excedeu o espaço permitido.
-
-
-  - Outros : Ocorreu um erro durante a execução do programa que levou à paragem inesperada do mesmo.
 
 

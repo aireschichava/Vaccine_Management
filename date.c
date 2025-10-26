@@ -57,7 +57,8 @@ int is_valid_date(int day, int month, int year, Date current_date) {
 	if (month < 1 || month > 12) {
 		return 0;
 	}
-
+	
+	//is_d = 1 means the date is in the future, we use this to check if we are in command d(needs a special case) or other functions
 	if (current_date.is_d == 1) {
 		if (comp > 0)
 			return 0;

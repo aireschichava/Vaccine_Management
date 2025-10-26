@@ -57,12 +57,12 @@ int main(int argc, char* argv[]) {
  * until the 'q' command is encountered.
  *
  * @param input The input buffer for user commands.
- * @param vaccine_list Pointer to the VaccineList structure.
+ * @param vaccine_list Pointer to the Va   ccineList structure.
  * @param inoculation_list Pointer to the InoculationList structure.
  * @param hash_table Pointer to the hashTable structure.
  * @param current_date The current date for comparison.
  * @param language The language for error messages (0 for English, 1 for
- * Portuguese).
+ * Portugueseeee).
  */
 
 void parse_commands(char* input, VaccineList* vaccine_list,

@@ -360,20 +360,24 @@ void parse_command_r(VaccineList* list, InoculationList* inoculation_list,
 	trimTrailingSpaces(current->data.lot_id);
 	trimTrailingSpaces(lot_id);
 
+	to_remove = find_vaccine_lot_byId(list, lot_id);
+	if (to_remove == NULL) {
+		printf(language == 1 ? "%s: lote inexistente\n"
+							 : "%s: no such batch\n",
+			   lot_id);
+		return;
+	}
+
 	if (find_inoculation(inoculation_list, lot_id) != NULL) {
-		to_remove = find_vaccine_lot_byId(list, lot_id);
-		if (to_remove == NULL) {
-			printf(language == 1 ? "%s: lote inexistente\n"
-								 : "%s: no such batch\n",
-				   lot_id);
-			return;
-		}
+	
 		printf("%d\n", to_remove->data.doses_used);
 		to_remove->data.doses_available = 0;
 		return;
 	}
 	// funtion to remove the lot from the list
-	remove_vaccine_lot(list, lot_id, language);
+	//remove_vaccine_lot(list, lot_id, language);
+	to_remove->data.doses_available = 0;
+
 	return;
 }
 
@@ -904,3 +908,6 @@ void print_record_messages(int user_found, int record_found, int count,
 		printf("%d\n", count);
 	}
 }
+
+
+
